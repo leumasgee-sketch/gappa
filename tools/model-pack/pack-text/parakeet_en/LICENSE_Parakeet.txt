@@ -1,0 +1,5 @@
+English speech model for Gappa
+
+Derived from nvidia/parakeet-tdt-0.6b-v2 (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), released by NVIDIA under
+the Creative Commons Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+Changes: converted to ONNX and quantised to int8 (the sherpa-onnx export of the model, https://github.com/k2-fsa/sherpa-onnx).

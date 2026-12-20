@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    * Copyright 2016 Luca Martino.
+    *
+    * Licensed under the Apache License, Version 2.0 (the "License");
+    * you may not use this file except in compliance with the License.
+    * You may obtain a copyFile of the License at
+    *
+    * http://www.apache.org/licenses/LICENSE-2.0
+    *
+    * Unless required by applicable law or agreed to in writing, software
+    * distributed under the License is distributed on an "AS IS" BASIS,
+    * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    * See the License for the specific language governing permissions and
+    * limitations under the License.
+    *-->
+
+
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:divider="@color/line"
+    android:dividerHeight="1dp">
+
+
+
+    <!-- family version: My language flips WhatsApp translation + replies and the app's own language -->
+    <androidx.preference.PreferenceCategory
+        android:title="@string/preference_header_my_language"
+        app:iconSpaceReserved="false"
+        app:allowDividerBelow="true">
+        <androidx.preference.ListPreference
+            android:key="myLanguage"
+            android:defaultValue="en"
+            android:title="@string/preference_title_my_language"
+            android:entries="@array/my_language_entries"
+            android:entryValues="@array/my_language_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <!-- mr112: larger text for low vision, on top of Android's own font size -->
+        <androidx.preference.ListPreference
+            android:key="textSize"
+            android:defaultValue="normal"
+            android:title="@string/pf_text_size"
+            android:entries="@array/text_size_entries"
+            android:entryValues="@array/text_size_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+
+    <!-- mr112: Claude translates everything; these are the everyday choices -->
+    <androidx.preference.PreferenceCategory
+        android:title="@string/pf_translation_header"
+        app:iconSpaceReserved="false"
+        app:allowDividerBelow="true">
+        <androidx.preference.SwitchPreference
+            android:key="checkBeforeSend"
+            android:defaultValue="true"
+            android:title="@string/pf_check_send"
+            android:summary="@string/pf_check_send_desc"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:key="showBothLanguages"
+            android:defaultValue="false"
+            android:title="@string/pf_both"
+            android:summary="@string/pf_both_desc"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:key="offlineOnly"
+            android:persistent="false"
+            android:title="@string/pf_offline_only"
+            android:summary="@string/pf_offline_only_desc"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+
+    <androidx.preference.PreferenceCategory
+        android:title="@string/preference_header_models"
+        app:iconSpaceReserved="false"
+        app:allowDividerBelow="true">
+        <androidx.preference.Preference
+            android:key="modelFiles"
+            android:title="@string/preference_title_models"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.Preference
+            android:key="modelDownload"
+            android:title="@string/preference_title_model_download"
+            android:summary="@string/preference_description_model_download"
+            app:iconSpaceReserved="false" />
+        <!-- mr113 (the owner): walk every setup screen again; chats, code and models stay -->
+        <androidx.preference.Preference
+            android:key="runSetupAgain"
+            android:title="@string/pf_run_setup_again"
+            android:summary="@string/pf_run_setup_again_summary"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.Preference
+            android:key="modelUpdateNow"
+            android:title="@string/pf_model_update"
+            app:iconSpaceReserved="false" />
+        <!-- mr61: app updates through the family relay -->
+        <androidx.preference.Preference
+            android:key="appUpdateNow"
+            android:title="@string/update_pref_title"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+
+    <!-- mr43: Claude mode (Claude API for harder lines; offline stays first and is the fallback) -->
+    <androidx.preference.PreferenceCategory
+        android:title="@string/pf_claude_header"
+        app:iconSpaceReserved="false"
+        app:allowDividerBelow="true">
+        <androidx.preference.SwitchPreference
+            android:key="claudeMode"
+            android:defaultValue="false"
+            android:title="@string/pf_claude_on"
+            android:summary="@string/pf_claude_on_desc"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.Preference
+            android:key="claudeAccessRequest"
+            android:title="@string/access_button"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.EditTextPreference
+            android:key="claudeKeyEntry"
+            android:persistent="false"
+            android:title="@string/pf_claude_key"
+            android:dialogMessage="@string/pf_claude_key_desc"
+            app:iconSpaceReserved="false" />
+        <!-- mr51: family relay (Cloudflare Worker holding the owner's key; per-person codes and limits) -->
+        <androidx.preference.EditTextPreference
+            android:key="claudeRelayUrl"
+            android:title="@string/pf_relay"
+            android:dialogMessage="@string/pf_relay_desc"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.ListPreference
+            android:key="claudeModel"
+            android:defaultValue="claude-sonnet-5-5"
+            android:title="@string/pf_claude_model"
+            android:entries="@array/claude_model_names"
+            android:entryValues="@array/claude_model_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.ListPreference
+            android:key="claudeRoute"
+            android:defaultValue="auto"
+            android:title="@string/pf_claude_route"
+            android:entries="@array/claude_route_names"
+            android:entryValues="@array/claude_route_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.EditTextPreference
+            android:key="claudeRouteWordsMr"
+            android:defaultValue="2"
+            android:title="@string/pf_route_mr"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.EditTextPreference
+            android:key="claudeRouteWords"
+            android:defaultValue="8"
+            android:title="@string/pf_route_en"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.EditTextPreference
+            android:key="claudeRouteRoundTrip"
+            android:defaultValue="50"
+            android:title="@string/pf_route_rt"
+            android:dialogMessage="@string/pf_route_rt_desc"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.EditTextPreference
+            android:key="claudeRules"
+            android:defaultValue=""
+            android:title="@string/pf_rules"
+            android:dialogMessage="@string/pf_rules_desc"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+
+    <androidx.preference.PreferenceCategory
+        android:title="@string/preference_header_input"
+        app:iconSpaceReserved="false"
+        app:allowDividerBelow="true">
+        <nie.translator.rtranslator.settings.SeekBarPreference
+            android:key="micSensibilitySetting"
+            android:layout="@layout/preference_seekbar"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+
+
+    <androidx.preference.PreferenceCategory
+        android:title="@string/preference_header_output"
+        app:iconSpaceReserved="false"
+        app:allowDividerAbove="true"
+        app:allowDividerBelow="true">
+        <androidx.preference.Preference
+            android:key="tts"
+            android:title="@string/preference_title_tts"
+            android:summary="@string/preference_description_tts"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory
+        android:title="@string/preference_header_culture"
+        app:iconSpaceReserved="false"
+        app:allowDividerAbove="true"
+        app:allowDividerBelow="true">
+        <androidx.preference.ListPreference
+            android:defaultValue="respectful"
+            android:key="politenessLevel"
+            android:title="@string/preference_title_politeness"
+            android:entries="@array/politeness_entries"
+            android:entryValues="@array/politeness_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:defaultValue="false"
+            android:key="listenerIsWoman"
+            android:title="@string/preference_title_listener_woman"
+            android:summary="@string/preference_description_listener_woman"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:defaultValue="false"
+            android:key="speakerIsWoman"
+            android:title="@string/preference_title_speaker_woman"
+            android:summary="@string/preference_description_speaker_woman"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:defaultValue="true"
+            android:key="showRomanised"
+            android:title="@string/preference_title_romanised"
+            android:summary="@string/preference_description_romanised"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:defaultValue="true"
+            android:key="showCulturalNotes"
+            android:title="@string/preference_title_cultural_notes"
+            android:summary="@string/preference_description_cultural_notes"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:defaultValue="true"
+            android:key="roundTripCheck"
+            android:title="@string/preference_title_round_trip"
+            android:summary="@string/preference_description_round_trip"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:defaultValue="false"
+            android:key="checkBeforeTranslating"
+            android:title="@string/preference_title_check_before"
+            android:summary="@string/preference_description_check_before"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:defaultValue="false"
+            android:key="clipCopiesInDownloads"
+            android:title="@string/preference_title_keep_clips"
+            android:summary="@string/preference_description_keep_clips"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+    <!-- mr31: WhatsApp notifications translated on the phone -->
+    <androidx.preference.PreferenceCategory
+        android:title="@string/preference_header_whatsapp"
+        app:iconSpaceReserved="false"
+        app:allowDividerAbove="true">
+        <!-- mr40: its own entry; voice-note filing needs access even with translations off -->
+        <androidx.preference.Preference
+            android:key="notifyAccess"
+            android:title="@string/preference_title_notify_access"
+            android:summary="@string/preference_description_notify_access"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:defaultValue="false"
+            android:key="notifyTranslate"
+            android:title="@string/preference_title_notify_translate"
+            android:summary="@string/preference_description_notify_translate"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.EditTextPreference
+            android:key="notifyContacts"
+            android:title="@string/preference_title_notify_contacts"
+            android:dialogMessage="@string/preference_description_notify_contacts"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <!-- mr56: group chats (forwards) are off unless switched on or the group is named above -->
+        <androidx.preference.SwitchPreference
+            android:defaultValue="false"
+            android:key="notifyGroups"
+            android:title="@string/preference_title_notify_groups"
+            android:summary="@string/preference_description_notify_groups"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+    <!-- mr29: one tap sends the logs for evaluation -->
+    <androidx.preference.PreferenceCategory
+        android:title="@string/pf_privacy"
+        app:iconSpaceReserved="false"
+        app:allowDividerAbove="true">
+        <androidx.preference.SwitchPreference
+            android:key="shareLogs"
+            android:defaultValue="false"
+            android:title="@string/pf_share_logs"
+            android:summary="@string/privacy_logs"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:key="shareTraining"
+            android:defaultValue="false"
+            android:dependency="shareLogs"
+            android:title="@string/pf_share_training"
+            android:summary="@string/privacy_training"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:key="shareChatTraining"
+            android:defaultValue="false"
+            android:dependency="shareTraining"
+            android:title="@string/pf_share_chat_training"
+            android:summary="@string/privacy_chat_training"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:key="shareVoice"
+            android:defaultValue="false"
+            android:dependency="shareLogs"
+            android:title="@string/pf_share_voice"
+            android:summary="@string/privacy_voice"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.SwitchPreference
+            android:key="keepHistory"
+            android:defaultValue="false"
+            android:title="@string/pf_keep_history"
+            android:summary="@string/privacy_history"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.Preference
+            android:key="sendLogs"
+            android:title="@string/pf_send_logs"
+            android:summary="@string/pf_send_logs_desc"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.EditTextPreference
+            android:key="logsRepo"
+            android:defaultValue=""
+            android:title="@string/pf_logs_repo"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <androidx.preference.EditTextPreference
+            android:key="logsGithubToken"
+            android:title="@string/pf_logs_token"
+            android:dialogMessage="@string/pf_logs_token_desc"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory
+        android:title="@string/preference_header_advanced"
+        app:iconSpaceReserved="false"
+        app:allowDividerAbove="true">
+        <androidx.preference.SwitchPreference
+            android:defaultValue="true"
+            android:key="saveTranscript"
+            android:title="@string/preference_title_save_transcript"
+            android:summary="@string/preference_description_save_transcript"
+            app:iconSpaceReserved="false" />
+        <nie.translator.rtranslator.settings.ShowOriginalTranscriptionMsgPreference
+            android:defaultValue="false"
+            android:key="ShowOriginalTranscriptionMsgPreference"
+            android:title="@string/preference_title_show_original_transcription"
+            android:summary="@string/preference_description_show_original_transcription_msg_preference"
+            app:iconSpaceReserved="false" />
+        <nie.translator.rtranslator.settings.SeekBarPreference
+            android:key="SpeechTimeoutSetting"
+            android:layout="@layout/preference_seekbar"
+            app:iconSpaceReserved="false" />
+        <nie.translator.rtranslator.settings.SeekBarPreference
+            android:key="PrevVoiceDurationSetting"
+            android:layout="@layout/preference_seekbar"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+    <!-- mr111 (owner 12-18 "pare down settings"): everyday settings show; the rest only with this switch on -->
+    <androidx.preference.PreferenceCategory
+        android:key="moreCategory"
+        android:title="@string/pf_more_header"
+        app:iconSpaceReserved="false"
+        app:allowDividerAbove="true">
+        <androidx.preference.SwitchPreference
+            android:key="showAdvanced"
+            android:defaultValue="false"
+            android:title="@string/pf_show_advanced"
+            android:summary="@string/pf_show_advanced_desc"
+            app:iconSpaceReserved="false" />
+    </androidx.preference.PreferenceCategory>
+</androidx.preference.PreferenceScreen>

@@ -1,0 +1,547 @@
+# RTranslator Marathi culture dictionary v1 (2026-12-10). Columns: category, marathi forms, english forms, note (English), note (Marathi), plain rewrite, plain language, misheard forms, flags (q = no note shown). Forms separated by |. Edit freely; the app reloads it at start.
+place	मुंबई|मुंबई शहर	Mumbai|Bombay	Mumbai City district; state capital, on the west coast					
+place	मुंबई उपनगर	Mumbai Suburban	district covering Mumbai's suburbs					
+place	ठाणे	Thane|Thana	district and city just north-east of Mumbai					
+place	पालघर	Palghar	coastal district north of Mumbai (split from Thane in 2014)					
+place	रायगड	Raigad|Raigarh	coastal district south of Mumbai; also Shivaji Maharaj's hill-fort capital					
+place	रत्नागिरी	Ratnagiri	Konkan coast district, known for Alphonso mangoes					
+place	सिंधुदुर्ग	Sindhudurg	southernmost Konkan coast district; also a sea fort					
+place	पुणे	Pune|Poona	district and big city 150 km south-east of Mumbai; education and IT hub					
+place	सातारा	Satara	district south of Pune; Kas plateau, Mahabaleshwar					
+place	सांगली	Sangli	district in south Maharashtra; turmeric and sugar					
+place	कोल्हापूर	Kolhapur	district in the south-west; Mahalaxmi temple, Kolhapuri chappals					
+place	सोलापूर	Solapur|Sholapur	district in the south-east; textiles, Pandharpur is here					
+place	अहमदनगर|अहिल्यानगर|नगर	Ahmednagar|Ahilyanagar|Nagar	district east of Pune and south of Nashik; renamed Ahilyanagar in 2024					
+place	नाशिक|नासिक	Nashik|Nasik	district and city in north Maharashtra; grapes, onions, Kumbh Mela, Trimbakeshwar					
+place	धुळे	Dhule|Dhulia	district north-east of Nashik					
+place	नंदुरबार	Nandurbar	tribal district in the far north-west					
+place	जळगाव	Jalgaon	district in Khandesh; bananas					
+place	छत्रपती संभाजीनगर|संभाजीनगर|औरंगाबाद	Chhatrapati Sambhajinagar|Sambhajinagar|Aurangabad	district and city in Marathwada; Ajanta and Ellora caves; renamed from Aurangabad in 2023					
+place	जालना	Jalna	district in Marathwada					
+place	बीड	Beed|Bid	district in Marathwada; many sugarcane cutters come from here					
+place	धाराशिव|उस्मानाबाद	Dharashiv|Osmanabad	district in Marathwada; renamed from Osmanabad in 2023					
+place	लातूर	Latur	district in Marathwada; 1993 earthquake					
+place	नांदेड	Nanded	district in Marathwada; Sikh gurdwara Hazur Sahib					
+place	परभणी	Parbhani	district in Marathwada					
+place	हिंगोली	Hingoli	district in Marathwada					
+place	बुलढाणा|बुलडाणा	Buldhana|Buldana	district in Vidarbha; Lonar crater lake					
+place	अकोला	Akola	district in Vidarbha; cotton					
+place	वाशिम	Washim	district in Vidarbha					
+place	अमरावती	Amravati	district and city in Vidarbha					
+place	यवतमाळ	Yavatmal|Yeotmal	district in Vidarbha; cotton farming					
+place	वर्धा	Wardha	district in Vidarbha; Gandhi's Sevagram ashram					
+place	नागपूर	Nagpur	district and second capital (winter session) in Vidarbha; oranges					
+place	भंडारा	Bhandara	district in eastern Vidarbha; rice					
+place	गोंदिया	Gondia	district in eastern Vidarbha					
+place	चंद्रपूर	Chandrapur	district in eastern Vidarbha; Tadoba tiger reserve, coal					
+place	गडचिरोली	Gadchiroli	forested tribal district in the far east					
+place	विदर्भ	Vidarbha	eastern region of Maharashtra (Nagpur, Amravati divisions)					
+place	मराठवाडा	Marathwada	central-east region (Sambhajinagar division); drought-prone					
+place	खानदेश	Khandesh	north-west region (Jalgaon, Dhule, Nandurbar)					
+place	कोकण	Konkan	coastal strip of Maharashtra between the Sahyadri hills and the sea					
+place	पश्चिम महाराष्ट्र	Western Maharashtra	Pune, Satara, Sangli, Kolhapur, Solapur area; sugar belt					
+place	उत्तर महाराष्ट्र	North Maharashtra	Nashik, Dhule, Jalgaon, Nandurbar, Ahilyanagar area					
+place	सह्याद्री	Sahyadri|Western Ghats	the Western Ghats mountain range					
+place		Desh	the upland plateau east of the Sahyadri (as opposed to the Konkan coast)					
+place	महाराष्ट्र	Maharashtra	the state; Marathi is its official language					
+place	गोवा	Goa	small coastal state south of Maharashtra					
+place	गुजरात	Gujarat	state north of Maharashtra					
+place	कर्नाटक	Karnataka	state south of Maharashtra					
+place	तेलंगणा	Telangana	state east of Marathwada					
+place	मध्य प्रदेश	Madhya Pradesh	state north of Vidarbha					
+place	दिल्ली	Delhi	national capital					
+place	भारत|हिंदुस्थान|हिंदुस्तान	India|Bharat|Hindustan	the country					
+place	अमेरिका	America|USA|United States	the United States					
+place	लासलगाव	Lasalgaon	town in Niphad taluka; Asia's biggest onion market					
+place	इगतपुरी	Igatpuri	hill taluka on the Mumbai road; heavy monsoon rain, Vipassana centre					
+place	त्र्यंबकेश्वर|त्र्यंबक	Trimbakeshwar|Trimbak	temple town west of Nashik; one of the 12 Jyotirlingas, source of the Godavari					
+place	सप्तशृंगी|सप्तश्रृंगी|सप्तशृंगगड	Saptashrungi|Saptashringi|Saptashrungi Gad	goddess temple on a hill in Nashik district; major pilgrimage					
+place	येवला	Yeola|Yevla	taluka known for Paithani silk saris					
+place	मालेगाव	Malegaon	big textile town in Nashik district					
+place	पंचवटी	Panchavati	old part of Nashik city on the Godavari; Ram Kund, Kalaram temple					
+place	रामकुंड	Ram Kund	holy bathing tank on the Godavari in Nashik; ashes are immersed here					
+place	काळाराम मंदिर	Kalaram temple	black-stone Ram temple in Panchavati, Nashik					
+place	शिर्डी	Shirdi	temple town of Sai Baba in Ahilyanagar district					
+place	शनी शिंगणापूर|शिंगणापूर	Shani Shingnapur|Shingnapur	Shani temple village where houses famously have no doors					
+place	पंढरपूर	Pandharpur	temple town of Vitthal (Vithoba) on the Bhima river; Wari pilgrimage ends here					
+place	आळंदी	Alandi	town near Pune with Sant Dnyaneshwar's samadhi					
+place	देहू	Dehu	village near Pune, birthplace of Sant Tukaram					
+place	जेजुरी	Jejuri	hill temple of Khandoba near Pune; turmeric (bhandara) festival					
+place	तुळजापूर	Tuljapur	temple of goddess Tulja Bhavani, family deity of many Marathi families					
+place	माहूर	Mahur	Renuka devi temple in Nanded district					
+place	भीमाशंकर	Bhimashankar	Jyotirlinga temple in the Sahyadri hills					
+place	घृष्णेश्वर|वेरूळ	Grishneshwar|Verul|Ellora	Jyotirlinga temple next to the Ellora caves					
+place	अजिंठा	Ajanta	ancient Buddhist painted caves					
+place	महाबळेश्वर	Mahabaleshwar	hill station in Satara; strawberries					
+place	लोणावळा	Lonavala	hill station between Mumbai and Pune; chikki sweets					
+place	माथेरान	Matheran	car-free hill station near Mumbai					
+place	शिवनेरी	Shivneri	hill fort where Shivaji Maharaj was born (1630)					
+place	रायगड किल्ला	Raigad fort	Shivaji Maharaj's capital fort and coronation site					
+place	गोदावरी|गोदा	Godavari|Goda	river rising at Trimbakeshwar and flowing through Nashik					
+place	कृष्णा	Krishna	river of south Maharashtra (Satara, Sangli)					
+place	भीमा|चंद्रभागा	Bhima|Chandrabhaga	river; at Pandharpur it is called Chandrabhaga					
+place	कडवा	Kadwa	river and dam in Nashik district					
+place	दारणा	Darna	river and dam in Nashik district					
+place	गिरणा	Girna	river and dam in Nashik district					
+place	वैतरणा	Vaitarna	river and dam near Igatpuri supplying Mumbai water					
+place	मुंबई-आग्रा महामार्ग	Mumbai-Agra highway	national highway through Nashik (NH 3 / NH 60)					
+place	समृद्धी महामार्ग	Samruddhi expressway	Mumbai–Nagpur expressway opened 2022					
+festival	गुढीपाडवा|गुढी पाडवा	Gudi Padwa	Marathi New Year (Chaitra, March–April); a gudi pole with a silk cloth and pot is raised at the door	मराठी नववर्ष				
+festival	दिवाळी|दीपावली	Diwali|Deepavali	festival of lights (Oct–Nov), the biggest festival: lamps, faral snacks, new clothes, Lakshmi puja	दिवाळी				
+festival	लक्ष्मीपूजन	Lakshmi Puja	Diwali night worship of the goddess of wealth	दिवाळीतील लक्ष्मीची पूजा				
+festival	पाडवा|दिवाळी पाडवा|बलिप्रतिपदा	Padwa|Diwali Padwa|Balipratipada	day after Lakshmi Puja; husband and wife exchange gifts, new business year					
+festival	भाऊबीज	Bhaubeej|Bhau Beej	last day of Diwali; sisters wave lamps for brothers, brothers give gifts	बहीण-भावाचा सण				
+festival	वसुबारस	Vasubaras	first day of Diwali; cows and calves are worshipped					
+festival	धनत्रयोदशी|धनतेरस	Dhanteras|Dhantrayodashi	Diwali day for buying gold, utensils					
+festival	नरक चतुर्दशी|अभ्यंगस्नान	Narak Chaturdashi|Abhyanga snan	Diwali morning: early oil bath with utane paste					
+festival	गणेशोत्सव|गणपती|गणेश चतुर्थी	Ganeshotsav|Ganesh Chaturthi|Ganpati festival	10-day Ganesh festival (Aug–Sept); idols at home and in public mandals, then immersion (visarjan)	गणपती उत्सव				
+festival	अनंत चतुर्दशी	Anant Chaturdashi	last day of Ganeshotsav, when the big idols are immersed					
+festival	विसर्जन	visarjan|immersion	immersing the Ganesh or Durga idol in water at the end of the festival					
+festival	नवरात्र|नवरात्री	Navratri	nine nights of the goddess (Sept–Oct); garba, fasting, ghatasthapana	देवीचा उत्सव				
+festival	घटस्थापना	Ghatasthapana	first day of Navratri: a pot with sown grains is installed for the goddess					
+festival	दसरा|विजयादशमी	Dussehra|Dasara|Vijayadashami	tenth day after Navratri; apta leaves are exchanged as "gold", new ventures begun					
+festival	आपट्याची पाने|आपटा	apta leaves	on Dussehra apta leaves are given to elders as symbolic gold					
+festival	होळी|शिमगा	Holi|Shimga	spring festival (Feb–Mar); bonfire night, coloured powder the next day (Rangpanchami in Maharashtra)	होळी				
+festival	रंगपंचमी	Rangpanchami	day of playing with colours in Maharashtra, five days after Holi					
+festival	धुलिवंदन|धूलिवंदन	Dhulivandan	day after the Holi bonfire					
+festival	मकर संक्रांत|संक्रांत|संक्रांती	Makar Sankranti|Sankranti	harvest festival on 14 January; tilgul sweets: "tilgul ghya, goad goad bola" (take sesame sweets, speak sweetly)	संक्रांत				
+festival	तिळगूळ	tilgul	sesame-jaggery sweets exchanged on Sankranti					
+festival	हळदीकुंकू|हळदी कुंकू	haldi-kunku	gathering of married women who apply turmeric and kumkum to each other and exchange small gifts					
+festival	महाशिवरात्री|शिवरात्र	Mahashivratri|Shivratri	night of Shiva (Feb–Mar); fasting					
+festival	रामनवमी	Ram Navami	birthday of Lord Ram (March–April)					
+festival	हनुमान जयंती	Hanuman Jayanti	birthday of Hanuman					
+festival	अक्षय्य तृतीया|अक्षय तृतीया	Akshaya Tritiya	auspicious day (April–May) for buying gold and starting things; mango season begins					
+festival	वटपौर्णिमा|वट पौर्णिमा	Vat Purnima	married women worship the banyan tree for their husband's long life (May–June)					
+festival	आषाढी एकादशी|आषाढी	Ashadhi Ekadashi	July; the Wari pilgrims reach Pandharpur; fasting day					
+festival	कार्तिकी एकादशी	Kartiki Ekadashi	Nov; second big Pandharpur pilgrimage day					
+festival	एकादशी	Ekadashi	11th day of each lunar fortnight; many people fast					
+festival	वारी|पालखी	Wari|Palkhi	annual walking pilgrimage to Pandharpur carrying the saints' palanquins	पंढरपूरची पायी यात्रा				
+festival	वारकरी	Warkari	pilgrim of the Vitthal devotional tradition who walks the Wari					
+festival	नागपंचमी	Nag Panchami	snake festival (July–Aug); women swing and sing					
+festival	रक्षाबंधन|राखी पौर्णिमा|राखी	Raksha Bandhan|Rakhi	sister ties a thread on her brother's wrist; he promises to protect her (Aug)					
+festival	नारळी पौर्णिमा	Narali Purnima	coconut festival of the coastal fishing community (same day as Rakhi)					
+festival	गोकुळाष्टमी|जन्माष्टमी	Gokulashtami|Janmashtami	Krishna's birthday (Aug–Sept)					
+festival	दहीहंडी|गोपाळकाला	Dahi Handi|Gopalkala	human pyramids break a pot of curd the day after Janmashtami					
+festival	पोळा|बैलपोळा	Pola|Bail Pola	farmers' festival honouring bullocks; they are bathed, painted and fed puran poli (Aug–Sept)	बैलांचा सण				
+festival	हरतालिका	Hartalika	women's fast before Ganesh Chaturthi					
+festival	गौरी|गौरी पूजन	Gauri|Gauri puja	goddess Gauri brought home for three days during Ganeshotsav					
+festival	पितृपक्ष|पितृ पंधरवडा|श्राद्ध	Pitru Paksha|Shraddha	fortnight (Sept) of rites for ancestors; no new purchases or weddings					
+festival	शिवजयंती|शिव जयंती	Shiv Jayanti	birthday of Chhatrapati Shivaji Maharaj (19 February, also by the lunar date)					
+festival	आंबेडकर जयंती|भीम जयंती	Ambedkar Jayanti|Bhim Jayanti	14 April, birthday of Dr B. R. Ambedkar					
+festival	महाराष्ट्र दिन	Maharashtra Day	1 May, founding of the state (1960)					
+festival	स्वातंत्र्य दिन	Independence Day	15 August					
+festival	प्रजासत्ताक दिन	Republic Day	26 January					
+festival	ईद|रमजान ईद|बकरी ईद	Eid	Muslim festival					
+festival	नाताळ|ख्रिसमस	Christmas|Natal	Christmas					
+festival	जत्रा|यात्रा	jatra|yatra|village fair	annual village fair for the local deity, with a procession, stalls, sometimes wrestling					
+festival	उरूस	urus	fair at a Sufi saint's shrine					
+festival	कुंभमेळा|सिंहस्थ	Kumbh Mela|Simhastha	huge bathing festival held in Nashik-Trimbakeshwar every 12 years (next 2027)					
+food	पुरणपोळी|पुरण पोळी	puran poli	flatbread stuffed with sweet chana-dal and jaggery filling; festival food					
+food	भाकरी|भाकर	bhakri|bhakar	flatbread of jowar or bajra millet; everyday village bread					
+food	ज्वारीची भाकरी	jowar bhakri	sorghum flatbread					
+food	बाजरीची भाकरी	bajra bhakri	pearl-millet flatbread, eaten in winter					
+food	चपाती|पोळी	chapati|poli	wheat flatbread					q
+food	वरण भात|वरणभात	varan bhaat|dal rice	plain dal with rice, comfort food					
+food	आमटी	amti	spiced tangy dal					
+food	पिठलं|पिठले	pithla	gram-flour curry eaten with bhakri					
+food	झुणका	zunka	dry gram-flour dish eaten with bhakri					
+food	ठेचा	thecha	crushed green chilli and garlic chutney					
+food	भरीत|वांग्याचे भरीत	bharit|baingan bharta	smoky mashed aubergine					
+food	मिसळ|मिसळ पाव	misal|misal pav	spicy sprouted-bean curry topped with farsan, with bread; Nashik and Kolhapur are famous for it					
+food	वडापाव|वडा पाव	vada pav	potato fritter in a bread roll, street food					
+food	पोहे|कांदे पोहे	poha|kande pohe	flattened rice with onion; standard breakfast and the snack served when a marriage proposal family visits					
+food	उपमा|उप्पीट	upma|uppit	semolina breakfast					
+food	साबुदाणा खिचडी	sabudana khichdi	sago dish eaten on fasting days					
+food	थालीपीठ	thalipeeth	multigrain savoury pancake					
+food	मोदक|उकडीचे मोदक	modak	sweet dumpling of rice flour with coconut-jaggery; Ganesh's favourite					
+food	श्रीखंड	shrikhand	sweet strained yoghurt with cardamom and saffron					
+food	बासुंदी	basundi	thickened sweet milk					
+food	आमरस	amras	mango pulp, eaten with puri in summer					
+food	खीर	kheer	milk pudding					
+food	लाडू|बेसन लाडू|रव्याचे लाडू	ladoo|laddu	sweet balls (gram flour, semolina)					
+food	चकली	chakli	spiral crunchy Diwali snack					
+food	करंजी	karanji	sweet stuffed half-moon pastry, Diwali					
+food	शंकरपाळी|शंकरपाळे	shankarpali	sweet fried diamond-shaped snack, Diwali					
+food	चिवडा	chivda	spicy flattened-rice mix					
+food	फराळ|दिवाळीचा फराळ	faral	the set of Diwali snacks (chakli, karanji, ladoo, chivda, shankarpali)					
+food	भजी|कांदा भजी	bhaji|bhajji|onion pakoda	fritters					
+food	सोलकढी	sol kadhi	kokum and coconut-milk drink from the Konkan					
+food	कोकम	kokum	sour fruit used in Konkan cooking					
+food	तूप	ghee|tup	clarified butter					
+food	ताक	taak|buttermilk	buttermilk					
+food	दही	dahi|curd|yoghurt	yoghurt					q
+food	गूळ	gul|jaggery	unrefined cane sugar					
+food	शेंगदाणे|शेंगा	peanuts|groundnuts	peanuts					
+food	कांदा	onion	onion; Nashik is India's main onion region, prices are a big topic					q
+food	द्राक्ष|द्राक्षे	grapes	grapes; Nashik district is India's grape and wine capital					
+food	डाळिंब	pomegranate	pomegranate, a major cash crop					
+food	ऊस	sugarcane	sugarcane					
+food	सोयाबीन	soybean	soybean crop					
+food	टोमॅटो	tomato	tomato					q
+food	नैवेद्य	naivedya	food offered to the deity before eating					
+food	प्रसाद	prasad	blessed food given out after worship; you accept it with the right hand					
+food	उपवास|उपास	fast|upvas	religious fast; usually only certain foods (sabudana, peanuts, potatoes, fruit)					
+food	ताट	taat|thali	plate; a full meal on one plate					
+food	पंगत	pangat	guests seated in rows for a meal at a function					
+custom	नमस्कार|नमस्ते	namaskar|namaste	greeting with joined palms					
+custom	राम राम	Ram Ram	common village greeting, especially between men					
+custom	जय महाराष्ट्र	Jai Maharashtra	greeting/slogan					
+custom	पाया पडणे|पाय पडणे|नमस्कार करणे	touching feet	bowing to touch an elder's feet for blessings; elders respond with a blessing					
+custom	आशीर्वाद	blessing|ashirwad	blessing					
+custom	ओवाळणे|ओवाळणी|औक्षण	aukshan|ovalni	waving a lamp tray before a person (brother, groom, guest) for blessing; a gift is given in return					
+custom	पूजा	puja	worship ritual					q
+custom	आरती	aarti	song with a waved lamp at the end of worship					
+custom	देवघर	devghar	home shrine					
+custom	कुलदैवत|कुलदेवता|कुलदेवी	kuladaivat|family deity	the family's hereditary deity (often Khandoba, Tulja Bhavani, Saptashrungi); visited after weddings					
+custom	खंडोबा	Khandoba	warrior form of Shiva, family deity of many Marathi families (Jejuri)					
+custom	विठ्ठल|विठोबा|पांडुरंग|विठू माऊली	Vitthal|Vithoba|Pandurang	form of Krishna worshipped at Pandharpur, central to Marathi devotion					
+custom	माऊली	Mauli	"mother"; loving title for Vitthal, Sant Dnyaneshwar, or any respected person					
+custom	ज्ञानेश्वर|ज्ञानोबा	Dnyaneshwar|Dnyanoba	13th-century Marathi saint-poet					
+custom	तुकाराम|तुकोबा	Tukaram|Tukoba	17th-century Marathi saint-poet (abhangas)					
+custom	अभंग	abhang	devotional Marathi song of the Warkari saints					
+custom	कीर्तन	kirtan	devotional storytelling with songs					
+custom	भजन	bhajan	devotional song					
+custom	शिवाजी महाराज|छत्रपती शिवाजी महाराज|शिवराय|शिवबा	Shivaji Maharaj|Chhatrapati Shivaji	17th-century founder of the Maratha state; revered across Maharashtra					
+custom	मंगळसूत्र	mangalsutra	black-bead necklace worn by married women					
+custom	कुंकू	kunku|kumkum	red powder on the forehead; for women a sign of marriage					
+custom	हळद	turmeric|halad	turmeric; also the pre-wedding haldi ceremony					
+custom	साखरपुडा	sakharpuda|engagement	engagement ceremony ("sugar packet")					
+custom	लग्न|विवाह	wedding|marriage	wedding					q
+custom	मुहूर्त	muhurta|auspicious time	auspicious time chosen by the priest for a ceremony					
+custom	हुंडा	dowry|hunda	dowry; illegal but still discussed					
+custom	वरात	varat|wedding procession	groom's procession					
+custom	पाठवणी	pathavani	bride leaving her parents' home after the wedding, an emotional moment					
+custom	माहेर	maher	a married woman's parents' home					
+custom	सासर	sasar	a married woman's in-laws' home					
+custom	डोहाळे जेवण	dohale jevan	baby-shower meal in the 7th month of pregnancy					
+custom	बारसं|बारसे|नामकरण	barsa|naming ceremony	naming ceremony on the 12th day after birth; the paternal aunt (atya) names the baby					
+custom	मुंज|उपनयन	munj|thread ceremony	sacred-thread ceremony for boys in some castes					
+custom	दहावा|तेरावा	tenth-day rites|thirteenth-day rites	death rites ten or thirteen days after a death; the family is in mourning until then					
+custom	सुतक	sutak	period of ritual impurity after a birth or death in the family; no festivals or temple visits					
+custom	अस्थी विसर्जन	asthi visarjan	immersing a dead person's ashes in a holy river (e.g. Ram Kund in Nashik)					
+custom	श्राद्ध|पिंडदान	shraddha|pinddaan	rites to feed ancestors					
+custom	चप्पल बाहेर|चपला	footwear outside	shoes are left outside homes, kitchens and temples					
+custom	उजवा हात	right hand	food and money are given and received with the right hand					
+custom	पाहुणे|पाहुणचार	guests|hospitality	guests must be offered water, tea and food; refusing several times before accepting is polite					
+custom	चहा	tea|chai	tea; offering and accepting tea is a basic courtesy					q
+custom	विडा	paan|betel leaf	betel leaf offered after meals or at functions					
+custom	ग्रामदैवत	gramdaivat|village deity	village guardian deity					
+custom	मारुती|हनुमान	Maruti|Hanuman	Hanuman; every village has a Maruti temple					
+custom	तमाशा	tamasha	Marathi folk theatre with lavani dance					
+custom	लावणी	lavani	fast Marathi folk song and dance					
+custom	पोवाडा	powada	heroic ballad, often about Shivaji					
+custom	कुस्ती|हगामा	kusti|wrestling	traditional wrestling at village fairs					
+custom	कबड्डी	kabaddi	team tag-and-wrestle game					
+custom	बैलगाडा शर्यत|शंकरपट	bullock-cart race	bullock-cart race at fairs					
+custom	पाटील	Patil	village headman title, also a common surname					
+custom	सावकार	moneylender|savkar	private moneylender; loans and debts are a sensitive topic					
+custom	बचत गट	self-help group|bachat gat	women's savings group					
+kinship	आई|आय|माय	mother|mom|mum	mother	आई				q
+kinship	बाबा|वडील|बापू|अप्पा|तात्या	father|dad	father (वडील is respectful)	वडील				
+kinship	आजी	grandmother|grandma	grandmother (either side)	आजी				q
+kinship	आजोबा|आबा	grandfather|grandpa	grandfather (either side)	आजोबा				
+kinship	काका	paternal uncle|uncle	father's brother; also a polite way to address any older man	वडिलांचा भाऊ				
+kinship	काकू|काकी	paternal aunt by marriage|aunt	father's brother's wife; also polite for any older woman	काकांची बायको				
+kinship	मामा	maternal uncle|uncle	mother's brother; a close, indulgent relative	आईचा भाऊ				
+kinship	मामी	aunt	mother's brother's wife	मामांची बायको				
+kinship	आत्या|आते	paternal aunt|aunt	father's sister; traditionally names the baby	वडिलांची बहीण				
+kinship	मावशी	maternal aunt|aunt	mother's sister; also polite for older women, e.g. a helper	आईची बहीण				
+kinship	मावसा|काका (मावशीचे यजमान)	uncle	mother's sister's husband	मावशीचे यजमान				
+kinship	आतोबा|मामा (आत्याचे यजमान)	uncle	father's sister's husband (often also called मामा)	आत्याचे यजमान				
+kinship	दादा	elder brother|big brother	elder brother; polite for any slightly older man	मोठा भाऊ				q
+kinship	ताई|अक्का	elder sister|big sister	elder sister; polite for any slightly older woman	मोठी बहीण				
+kinship	भाऊ	brother	brother; also a friendly title for men	भाऊ				q
+kinship	बहीण	sister	sister	बहीण				q
+kinship	चुलत भाऊ|चुलत बहीण	cousin	child of the father's brother (counted almost as a sibling)	काकांचा मुलगा/मुलगी				
+kinship	मामे भाऊ|मामे बहीण	cousin	child of the mother's brother	मामांचा मुलगा/मुलगी				
+kinship	आते भाऊ|आते बहीण	cousin	child of the father's sister	आत्याचा मुलगा/मुलगी				
+kinship	मावस भाऊ|मावस बहीण	cousin	child of the mother's sister	मावशीचा मुलगा/मुलगी				
+kinship	मेहुणा	brother-in-law	wife's brother, or sister's husband	बायकोचा भाऊ / बहिणीचा नवरा				
+kinship	दीर	brother-in-law	husband's younger brother	नवऱ्याचा धाकटा भाऊ				
+kinship	भावजी|जिजाजी	brother-in-law	elder sister's husband (address term)	बहिणीचे यजमान				
+kinship	नणंद	sister-in-law	husband's sister	नवऱ्याची बहीण				
+kinship		sister-in-law	husband's brother's wife	दिराची बायको				
+kinship	वहिनी	sister-in-law	elder brother's wife; respectful	भावाची बायको				
+kinship	मेहुणी	sister-in-law	wife's sister	बायकोची बहीण				
+kinship	सासू|सासूबाई	mother-in-law	mother-in-law	सासू				
+kinship	सासरे|सासरेबुवा	father-in-law	father-in-law	सासरे				
+kinship	सून	daughter-in-law	son's wife	मुलाची बायको				
+kinship	जावई	son-in-law	daughter's husband; treated as an honoured guest	मुलीचा नवरा				
+kinship	पुतण्या|पुतणी	nephew|niece	brother's son / daughter	भावाचा मुलगा/मुलगी				
+kinship	भाचा|भाची	nephew|niece	sister's son / daughter	बहिणीचा मुलगा/मुलगी				
+kinship	नातू|नात	grandson|granddaughter	grandchild	मुलाचा/मुलीचा मुलगा/मुलगी				
+kinship	नवरा|यजमान|मालक	husband	husband (wives traditionally avoid saying his name; यजमान, "हे" or "ते" are used)	नवरा				
+kinship	बायको|पत्नी	wife	wife (मंडळी / घरची = "the household", indirect polite reference)	बायको				q
+kinship	पोरगा|मुलगा|पोर	son|boy	son / boy	मुलगा				q
+kinship	पोरगी|मुलगी	daughter|girl	daughter / girl	मुलगी				q
+politeness	तू	you (informal)	informal "you": for children, close friends, younger people. Using it to an elder is rude.	अनौपचारिक				q
+politeness	तुम्ही	you (respectful)	respectful or plural "you": for elders, in-laws, strangers	आदरार्थी				q
+politeness	आपण	you (very formal)|we	very formal "you" (or "we, including you"); used for honoured guests and officials					q
+politeness	साहेब|सायब	ji|sir|saheb	respect suffix/title: e.g. "Patil saheb", "Aai-ji"					
+politeness	बाई	madam|bai	title for a woman (teacher, official); also "woman"					
+politeness	राव	Rao	respectful suffix after a man's name (e.g. "Ganpatrao")					
+politeness	पंत	Pant	respectful suffix for elders/Brahmin men					
+politeness	अहो	aho	respectful "hey/listen"; wives traditionally call husbands "aho" instead of using their name					
+politeness	बरं|बरं का	barr|okay	"okay / all right"; "barr ka" = "you see / understood?" (a tag, not a real question)					
+politeness	ना	na	at the end of a sentence "na" is usually a tag like "right?/please", not "no"					q
+politeness	का	ka	at the end of a sentence "ka" usually makes it a yes/no question					q
+politeness	हो	yes|ho	yes					q
+politeness	नाही|नाय	no	no / not					q
+politeness	चालेल	chalel|that works	"that will do / okay"					
+politeness	काय म्हणता|काय म्हणतो	what's up	greeting: "what do you say / how's it going"					
+politeness	जेवलात का|जेवण झालं का	have you eaten	common caring greeting; the answer is a courtesy, not a real food question					
+institution	सातबारा|७/१२|7/12|सात बारा उतारा|सातबारा उतारा	7/12 extract|satbara|land record	official land record (Record of Rights) for a farm plot; names, survey number, area, crops, loans. Changes need the Talathi.					
+institution	आठ अ|८अ|8A	8A extract	land holding statement for one owner in a village					
+institution	फेरफार	ferfar|mutation entry	mutation entry in land records (sale, inheritance)					
+institution	गट नंबर|गट क्रमांक|सर्वे नंबर	gat number|survey number	land plot number					
+institution	तलाठी	Talathi	village revenue officer who keeps the land records (7/12)					
+institution	ग्रामसेवक	Gram Sevak	village panchayat secretary					
+institution	सरपंच	Sarpanch	elected village head					
+institution	ग्रामपंचायत	Gram Panchayat	village council					
+institution	पंचायत समिती	Panchayat Samiti	block (taluka) level council					
+institution	जिल्हा परिषद|झेडपी	Zilla Parishad|ZP	district council; runs village schools ("ZP school")					
+institution	तहसील|तहसीलदार	Tehsil|Tahsildar	taluka revenue office / officer					
+institution	कलेक्टर|जिल्हाधिकारी	Collector	district's top government officer					
+institution	पोलीस पाटील	Police Patil	village-level police contact					
+institution	कोतवाल	Kotwal	village messenger/watchman					
+institution	आधार|आधार कार्ड	Aadhaar|Aadhaar card	national ID number/card					
+institution	रेशन कार्ड|शिधापत्रिका	ration card	card for subsidised grain; colour shows income group					
+institution	पॅन कार्ड	PAN card	tax ID card					
+institution	बँक पासबुक	bank passbook	bank account book					
+institution	पतसंस्था	credit society|patsanstha	cooperative credit society					
+institution	सोसायटी|विकास सोसायटी	cooperative society	village agricultural credit cooperative					
+institution	साखर कारखाना	sugar factory	cooperative sugar mill; politically powerful					
+institution	बाजार समिती|एपीएमसी	APMC|market committee	government-regulated agricultural market yard					
+institution	एसटी|एस.टी.|लालपरी	ST bus|MSRTC bus	state transport bus ("lalpari", the red bus)					
+institution	रिक्षा	rickshaw|auto	auto-rickshaw					q
+institution	दवाखाना	clinic|hospital	clinic/hospital					q
+institution	प्राथमिक आरोग्य केंद्र	primary health centre|PHC	government village health centre					
+institution	आशा ताई	ASHA worker	village health worker					
+institution	अंगणवाडी	anganwadi	government village nursery and child-nutrition centre					
+institution	शाळा	school	school					q
+institution	कॉलेज|महाविद्यालय	college	college					
+institution	दहावी|एसएससी	10th standard|SSC	10th class board exam, a big milestone					
+institution	बारावी|एचएससी	12th standard|HSC	12th class board exam					
+institution	शेत|वावर|रान	farm|field	farm field (वावर/रान are village words)					
+institution	विहीर	well	well					q
+institution	बोअर|बोअरवेल	borewell	borewell					
+institution	ठिबक	drip irrigation	drip irrigation					
+institution	खरीप	kharif	monsoon cropping season (June–Oct)					
+institution	रब्बी	rabi	winter cropping season (Oct–March)					
+institution	पीक कर्ज	crop loan	seasonal farm loan					
+institution	कर्जमाफी	loan waiver	government farm-loan waiver					
+institution	पीक विमा	crop insurance	crop insurance					
+institution	मनरेगा|रोजगार हमी	MGNREGA|rojgar hami	rural employment guarantee scheme					
+institution	लाडकी बहीण	Ladki Bahin scheme	state monthly payment scheme for women (2024)					
+institution	पेन्शन	pension	pension					
+institution	एकर	acre	acre (about 0.4 hectare)					
+institution	गुंठा|गुंठे	guntha	land unit: 1/40 acre, about 101 square metres					
+institution	हेक्टर	hectare	hectare = 2.47 acres					
+institution	क्विंटल	quintal	100 kg (crop prices are per quintal)					
+calendar	चैत्र	Chaitra	1st Marathi month, about March–April; Gudi Padwa					
+calendar	वैशाख	Vaishakh	about April–May; Akshaya Tritiya					
+calendar	ज्येष्ठ	Jyeshtha	about May–June; Vat Purnima					
+calendar	आषाढ	Ashadh	about June–July; Ashadhi Ekadashi					
+calendar	श्रावण	Shravan	about July–August; holy month, many fasts, Nag Panchami, Rakhi					
+calendar	भाद्रपद	Bhadrapad	about August–September; Ganeshotsav, Pola					
+calendar	आश्विन|अश्विन	Ashwin	about September–October; Navratri, Dussehra, often Diwali					
+calendar	कार्तिक	Kartik	about October–November; Diwali Padwa, Kartiki Ekadashi					
+calendar	मार्गशीर्ष	Margashirsha	about November–December					
+calendar	पौष	Paush	about December–January; Sankranti					
+calendar	माघ	Magh	about January–February; Shivratri					
+calendar	फाल्गुन	Phalgun	about February–March; Holi					
+calendar	अमावस्या|अमावस	Amavasya|new moon	new-moon day; considered inauspicious for new beginnings					
+calendar	पौर्णिमा	Purnima|full moon	full-moon day					
+calendar	तिथी	tithi	lunar date; festivals and death anniversaries follow the tithi, so their Gregorian date moves each year					
+calendar	अधिक मास	Adhik maas	leap month added about every 3 years in the lunar calendar					
+calendar	सोमवार	Monday	Monday					
+calendar	मंगळवार	Tuesday	Tuesday					
+calendar	बुधवार	Wednesday	Wednesday					
+calendar	गुरुवार|बिस्तरवार	Thursday	Thursday					
+calendar	शुक्रवार	Friday	Friday					
+calendar	शनिवार	Saturday	Saturday					
+calendar	रविवार|आइतवार|आयतवार	Sunday	Sunday					
+calendar	जानेवारी	January	January					
+calendar	फेब्रुवारी	February	February					
+calendar	मार्च	March	March					
+calendar	एप्रिल	April	April					
+calendar		May	May					
+calendar	जून	June	June					
+calendar	जुलै	July	July					
+calendar	ऑगस्ट	August	August					
+calendar	सप्टेंबर	September	September					
+calendar	ऑक्टोबर	October	October					
+calendar	नोव्हेंबर	November	November					
+calendar	डिसेंबर	December	December					
+number	लाख	lakh	1 lakh = 100,000 (written 1,00,000 in India)					
+number	कोटी|करोड	crore	1 crore = 10 million = 100 lakh (written 1,00,00,000)					
+number	हजार	thousand	1,000					q
+number	शंभर	hundred	100					q
+number	रुपये|रुपया|रु.|₹	rupees|rupee|Rs	Indian rupee; roughly 85–90 to the US dollar (2026)					
+number	पैसे	paise|money	paise (1/100 rupee); also just "money"					q
+number	दीड	one and a half	1½ (दीडशे = 150, दीड लाख = 150,000)					
+number	अडीच	two and a half	2½ (अडीचशे = 250, अडीच लाख = 250,000)					
+number	सव्वा	one and a quarter / plus a quarter	+¼ (सव्वा दोन = 2¼)					
+number	साडे	plus a half	+½ (साडेतीन = 3½, साडे दहा = 10:30)					
+number	पावणे	minus a quarter	−¼ (पावणे दोन = 1¾, पावणे दहा = 9:45)					
+number	डझन	dozen	12					q
+number	तोळा|तोळे	tola	gold weight, about 10 grams					
+sensitive	पैसे उधार|उधार|कर्ज	loan|debt|borrow	money/debt topic: double-check amounts and who owes whom					
+sensitive	जमीन|जमिनीचा|वाटणी|हिस्सा	land|share|partition	land or inheritance topic: confirm names, plot numbers and shares					
+sensitive	अंगठा	signature|thumbprint	signature or thumbprint: make sure the document is understood before signing					
+sensitive	लग्नाचा विषय|स्थळ	marriage proposal|match	marriage-match topic: sensitive family matter					
+sensitive		caste	caste is a sensitive topic					
+sensitive	आजार|दवाखान्यात|ऑपरेशन	illness|operation|hospital	health topic: confirm medicine names and doses					
+sensitive	वारले|वारली|निधन	died|passed away	a death: respond with condolences ("दुःख झालं")					
+idiom	डोक्याला ताप		Marathi idiom; literally "a fever on the head". Means: a headache / a big hassle					
+idiom	कानाडोळा करणे|कानाडोळा केला		Marathi idiom; literally "to ear-and-eye it". Means: to deliberately ignore					
+idiom	डोळ्यात धूळ फेकणे|डोळ्यात धूळ फेकली		Marathi idiom; literally "throw dust in the eyes". Means: to deceive					
+idiom	हात धुऊन मागे लागणे|हात धुवून मागे लागला		Marathi idiom; literally "wash hands and run after". Means: to pursue relentlessly					
+idiom	तोंडाला पाणी सुटणे|तोंडाला पाणी सुटलं		Marathi idiom; literally "water leaves the mouth". Means: mouth-watering, to crave					
+idiom	नाक कापणे|नाक कापलं		Marathi idiom; literally "cut the nose". Means: to disgrace (someone/the family)					
+idiom	नाक मुरडणे|नाक मुरडलं		Marathi idiom; literally "twist the nose". Means: to turn up one's nose, show dislike					
+idiom	कपाळाला हात लावणे|कपाळाला हात लावला		Marathi idiom; literally "put a hand to the forehead". Means: to despair / facepalm					
+idiom	पाणी पाजणे|पाणी पाजलं		Marathi idiom; literally "make someone drink water". Means: to defeat someone thoroughly					
+idiom	डोकं खाणे|डोकं खाऊ नकोस|डोकं खातोय		Marathi idiom; literally "eat the head". Means: to pester, nag					
+idiom	गळ्यात पडणे|गळ्यात पडला		Marathi idiom; literally "fall on the neck". Means: to force oneself on someone, be a burden					
+idiom	पोटात कावळे ओरडणे|पोटात कावळे ओरडतायत		Marathi idiom; literally "crows crying in the stomach". Means: to be very hungry					
+idiom	हात टेकणे|हात टेकले		Marathi idiom; literally "rest the hands". Means: to give up					
+idiom	पाय घसरणे|पाय घसरला		Marathi idiom; literally "foot slips". Means: to go astray / make a moral slip					
+idiom	तोंड काळं करणे|तोंड काळं कर		Marathi idiom; literally "blacken the face". Means: to disgrace oneself; "get lost"					
+idiom	डोळे पांढरे होणे|डोळे पांढरे झाले		Marathi idiom; literally "eyes turn white". Means: to be shocked					
+idiom	अंगावर काटा येणे|अंगावर काटा आला		Marathi idiom; literally "thorns on the body". Means: goosebumps, to be thrilled or scared					
+idiom	पायावर उभा राहणे|स्वतःच्या पायावर उभा		Marathi idiom; literally "stand on one's feet". Means: to be self-reliant					
+idiom	हातावर तुरी देणे|हातावर तुरी दिल्या		Marathi idiom; literally "put lentils in the hand". Means: to give someone the slip, escape					
+idiom	कानावर हात ठेवणे|कानावर हात ठेवले		Marathi idiom; literally "hands on the ears". Means: to deny knowing anything					
+idiom	तोंडात बोट घालणे|तोंडात बोटं घातली		Marathi idiom; literally "finger in the mouth". Means: to be amazed					
+idiom	डोळे उघडणे|डोळे उघडले		Marathi idiom; literally "eyes open". Means: to realise the truth					
+idiom	मनावर घेणे|मनावर घेऊ नको		Marathi idiom; literally "take on the mind". Means: to take to heart / take seriously					
+idiom	जीव भांड्यात पडणे|जीव भांड्यात पडला		Marathi idiom; literally "life falls into the pot". Means: to feel relieved					
+idiom	आभाळ कोसळणे|आभाळ कोसळलं		Marathi idiom; literally "the sky falls". Means: a calamity strikes					
+idiom	दात ओठ खाणे		Marathi idiom; literally "grind teeth and lips". Means: to be furious					
+idiom	घोडं गंगेत न्हालं|घोडं गंगेत न्हाले		Marathi idiom; literally "the horse bathed in the Ganga". Means: at last the job is done					
+idiom	नाचता येईना अंगण वाकडे		Marathi idiom; literally "can't dance, says the yard is crooked". Means: a bad worker blames his tools					
+idiom	आयत्या बिळावर नागोबा		Marathi idiom; literally "the cobra in a ready-made burrow". Means: someone enjoying the fruits of another's work					
+idiom	उथळ पाण्याला खळखळाट फार		Marathi idiom; literally "shallow water makes much noise". Means: empty vessels make the most noise					
+idiom	गाढवापुढे वाचली गीता		Marathi idiom; literally "reading the Gita to a donkey". Means: wasted effort on someone who won't understand					
+idiom	लेकी बोले सुने लागे		Marathi idiom; literally "said to the daughter, meant for the daughter-in-law". Means: an indirect dig at someone					
+idiom	नावडतीचे मीठ अळणी		Marathi idiom; literally "salt from the unloved one is bland". Means: nothing pleases you from someone you dislike					
+idiom	दुरून डोंगर साजरे		Marathi idiom; literally "mountains look nice from afar". Means: things look better from a distance					
+idiom	एका हाताने टाळी वाजत नाही		Marathi idiom; literally "one hand can't clap". Means: it takes two (both sides share the blame)					
+idiom	पळसाला पाने तीनच		Marathi idiom; literally "the palas tree has only three leaves". Means: it's the same everywhere					
+idiom	अति तिथे माती		Marathi idiom; literally "where there's excess, there's dust". Means: too much of anything is bad					
+idiom	बडा घर पोकळ वासा		Marathi idiom; literally "big house, hollow beams". Means: showy but empty inside					
+idiom	हातचे सोडून पळत्याच्या मागे		Marathi idiom; literally "let go of what's in hand to chase what runs". Means: a bird in the hand is worth two in the bush					
+idiom	झाकली मूठ सव्वा लाखाची		Marathi idiom; literally "a closed fist is worth 1.25 lakh". Means: keep it private, it's better unrevealed					
+idiom	ज्याचं जळतं त्याला कळतं		Marathi idiom; literally "only the one burning knows". Means: only the sufferer knows the pain					
+idiom	जशी करणी तशी भरणी		Marathi idiom; literally "as you do, so you fill". Means: you reap what you sow					
+idiom	गरजवंताला अक्कल नसते		Marathi idiom; literally "the needy have no sense". Means: beggars can't be choosers					
+idiom	तहान लागल्यावर विहीर खणणे		Marathi idiom; literally "dig a well when thirsty". Means: leaving things to the last minute					
+idiom	काखेत कळसा गावाला वळसा		Marathi idiom; literally "pot on the hip, searching the whole village". Means: searching for what you already have					
+idiom	चोराच्या मनात चांदणे		Marathi idiom; literally "moonlight in the thief's mind". Means: a guilty conscience					
+idiom	बैल गेला अन् झोपा केला		Marathi idiom; literally "the bullock is gone and then he fixed the gate". Means: shutting the stable door after the horse has bolted					
+idiom	लय भारी		Marathi idiom; literally "very heavy". Means: awesome, great (slang)					
+idiom	झकास		Marathi slang. Means: excellent, great (slang)					
+idiom	भारी		Marathi idiom; literally "heavy". Means: great, cool (slang) — not "heavy" here					
+idiom	वाट लागली|वाट लावली		Marathi idiom; literally "the road got applied". Means: it got ruined / he ruined it (slang)					
+idiom	पोपट झाला		Marathi idiom; literally "became a parrot". Means: got embarrassed, made a fool of (slang)					
+idiom	टाळकं सटकलं		Marathi idiom; literally "the skull slipped". Means: lost his temper (slang)					
+idiom	हवा करणे|हवा केली		Marathi idiom; literally "make air". Means: to show off (slang)					
+idiom	कल्टी मारणे|कल्टी मारली		Marathi slang. Means: to slip away, ditch (slang)					
+idiom	चिंधी		Marathi idiom; literally "rag". Means: stingy / petty (slang)					
+idiom	राडा		Marathi slang. Means: a big fight or mess (slang)					
+idiom	बिनधास्त		Marathi slang. Means: without worry, carefree, go ahead					
+idiom	खेकडा वृत्ती		Marathi idiom; literally "crab mentality". Means: pulling others down					
+idiom		piece of cake	English idiom; translated as: "very easy"					
+idiom		break a leg	English idiom; translated as: "good luck"					
+idiom		under the weather	English idiom; translated as: "a little sick"					
+idiom		cost an arm and a leg|costs an arm and a leg|cost me an arm and a leg	English idiom; translated as: "be very expensive"					
+idiom		hit the sack|hit the hay	English idiom; translated as: "go to sleep"					
+idiom		call it a day	English idiom; translated as: "stop working for today"					
+idiom		on the same page	English idiom; translated as: "in agreement"					
+idiom		once in a blue moon	English idiom; translated as: "very rarely"					
+idiom		let the cat out of the bag	English idiom; translated as: "reveal the secret"					
+idiom		spill the beans	English idiom; translated as: "reveal the secret"					
+idiom		beat around the bush	English idiom; translated as: "avoid the main point"					
+idiom		get cold feet|got cold feet	English idiom; translated as: "become nervous and back out"					
+idiom		pull your leg|pulling your leg	English idiom; translated as: "joke with you"					
+idiom		hang in there	English idiom; translated as: "stay strong"					
+idiom		cut corners	English idiom; translated as: "do it cheaply and badly"					
+idiom		the ball is in your court	English idiom; translated as: "it is your decision now"					
+idiom		it's raining cats and dogs|raining cats and dogs	English idiom; translated as: "it is raining very heavily"					
+idiom		a blessing in disguise	English idiom; translated as: "something that seemed bad but turned out good"					
+idiom		no big deal	English idiom; translated as: "not important"					
+idiom		keep an eye on	English idiom; translated as: "watch"					
+idiom		take it easy	English idiom; translated as: "relax"					
+idiom		my bad	English idiom; translated as: "my mistake"					
+idiom		i'm all ears	English idiom; translated as: "I am listening carefully"					
+idiom		sleep on it	English idiom; translated as: "think about it overnight"					
+idiom		by the way	English idiom; translated as: "also"					
+idiom		what's up	English idiom; translated as: "how are you"					
+idiom		how's it going	English idiom; translated as: "how are you"					
+idiom		no worries	English idiom; translated as: "it is fine"					
+idiom		give me a hand|give you a hand|lend a hand	English idiom; translated as: "help"					
+idiom		out of the blue	English idiom; translated as: "suddenly"					
+idiom		in hot water	English idiom; translated as: "in trouble"					
+idiom		see eye to eye	English idiom; translated as: "agree"					
+idiom		get the hang of it|got the hang of it	English idiom; translated as: "learn how to do it"					
+idiom		rule of thumb	English idiom; translated as: "general rule"					
+idiom		easier said than done	English idiom; translated as: "harder to do than to say"					
+idiom		it's up to you	English idiom; translated as: "you decide"					
+idiom		i'm beat|i am beat	English idiom; translated as: "I am very tired"					
+idiom		awesome	English idiom; translated as: "very good"					
+idiom		gonna	English idiom; translated as: "going to"					
+idiom		wanna	English idiom; translated as: "want to"					
+idiom		gotta	English idiom; translated as: "have to"					
+idiom		kinda	English idiom; translated as: "somewhat"					
+idiom		y'all	English idiom; translated as: "all of you"					
+idiom		you guys	English idiom; translated as: "all of you"					
+idiom		ain't	English idiom; translated as: "is not"					
+idiom		grab a bite	English idiom; translated as: "eat something"					
+idiom		hang out	English idiom; translated as: "spend time together"					
+idiom		figure it out	English idiom; translated as: "find a solution"					
+idiom		make ends meet	English idiom; translated as: "earn enough to survive"					
+idiom		back to square one	English idiom; translated as: "back to the start"					
+word	जागा	room|space|awake	"jaga" means both "room/space" and "awake"; जागा नव्हती = there was no room					
+word	आपण|आपल्या|आपल्याला	we (inclusive)	आपण is usually the inclusive "we" (you and us together), not "you"					
+word	वातावरण	weather|atmosphere	can mean weather, environment, or the feel of a place					
+word	आठवणीने	remember to|as a keepsake	"remember to" or "as a keepsake / in memory"					
+word	बायका	women|wives	means both "women" and "wives"					
+word	औषध|औषधं|फवारणी	medicine|pesticide|spray	on a farm औषध usually means pesticide spray, not medicine					
+word	मुलगी बघणे|मुलगी बघायला|मुलगी बघा	see a girl	"to see a girl" = to look for a bride / visit a prospective bride					
+word	सेटल करून देऊ|सेटल करणे	settle	to get someone married and settled					
+word	नाव कमी करणे|नाव कमी केलं|नाव कमी करायचं	remove the name	removing a name from the 7/12 land record, which gives up that share — important					
+word	डेंजर|लय डेंजर	danger|dangerous	slang praise or teasing ("something else!"), not a warning					
+word	टेन्शन	tension	"tension" = stress/worry					
+word	हॉटेल	hotel	often means a restaurant or eatery, not lodging					
+word	पिक्चर	picture	means a movie					
+word	भंकस	nonsense	nonsense, rubbish talk (informal)					
+word	चेष्टा|मस्करी|मजाक	joke|teasing	joking, teasing — affectionate					
+word	सख्खा|सख्खी|सख्खे	full sibling|real brother|real sister	full blood sibling (as opposed to a cousin, who is also called brother/sister)					
+word	दाजी	brother-in-law	sister's husband (address term)					
+word	सत्कार	felicitation|honour	short honouring ceremony with shawl, coconut, flowers and photos					
+word	जोडवी	toe rings	toe rings: a sign that a woman is married					
+word	पुन्हा एकदा या|परत या	come again	"come once more": the standard warm farewell to guests					
+word	अतिथी देवो भव	the guest is God	"the guest is God": guests are fed generously and not allowed to help; refusing food can hurt the host					
+word	संकोच करू नका	don't hesitate	"don't hesitate / feel free"					
+word	मणी	bead|grape berry	a single grape berry on a farm; otherwise a bead					
+word	बेदाणे|मनुका|मनुके|किसमिस	raisins	raisins					
+word	कडबा|चारा	fodder	dry fodder for cattle					
+word	शेव	sev	crunchy chickpea-flour noodles					
+word	फरसाण	farsan	savoury snack mix					
+word	रस्सा	gravy|rassa	spicy gravy (misal is served with kat/rassa)					
+word	तिखट	spicy|hot	spicy hot (chilli)					
+word	रे	re	"re" at the end addresses a man or boy familiarly					q
+word	गं|ग	ga	"ga" at the end addresses a woman or girl familiarly					q
+dialect	लय|लई		local Nashik-area word = खूप (a lot, very)		खूप	mr		q
+dialect	येळ		local Nashik-area word = वेळ (time)		वेळ	mr		q
+dialect	जादा		local Nashik-area word = जास्त (more)		जास्त	mr		q
+dialect	बी		local Nashik-area word = पण (also, even)		पण	mr		q
+dialect	तवा		local Nashik-area word = तेव्हा (then)		तेव्हा	mr		q
+dialect	येले		local Nashik-area word = आले (came)		आले	mr		q
+dialect	इमान		local Nashik-area word = विमान (airplane)		विमान	mr		q
+dialect	इडं|इकडं		local Nashik-area word = इकडे (here)		इकडे	mr		q
+dialect	तिडं|तिकडं		local Nashik-area word = तिकडे (there)		तिकडे	mr		q
+dialect	हप्त्यातून		local Nashik-area word = आठवड्यातून (per week)		आठवड्यातून	mr		q
+dialect	मुंगीवाणी		local Nashik-area word = मुंग्यांसारखं (like ants)		मुंग्यांसारखं	mr		q
+dialect	म्हणत्या		local Nashik-area word = म्हणतात (they say)		म्हणतात	mr		q

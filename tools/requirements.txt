@@ -1,0 +1,10 @@
+# Versions the model-pack and retrain tools were tested with (Python 3.13, CPU only).
+# pip install --index-url https://download.pytorch.org/whl/cpu torch==2.16.0
+# pip install -r tools/requirements.txt
+numpy==2.5.5
+onnx==1.24.0
+onnxruntime==1.32.0
+safetensors==0.8.0
+sentencepiece==0.2.3
+# only tools/retrain/finetune_indictrans2.py needs transformers
+transformers==4.49.0

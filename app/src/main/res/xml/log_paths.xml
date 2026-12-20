@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mr29: the log zip shared when it cannot be uploaded -->
+<paths>
+    <cache-path name="logs" path="logs/" />
+    <!-- mr61: a checked app update handed to Android's installer -->
+    <cache-path name="updates" path="updates/" />
+</paths>

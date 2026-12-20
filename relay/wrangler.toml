@@ -1,0 +1,35 @@
+# Cloudflare Worker for the Gappa group relay. See README.md in this folder to deploy it (wrangler deploy).
+# Put your own KV namespace id below (wrangler kv namespace create RELAY).
+name = "gappa-relay"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[[kv_namespaces]]
+binding = "RELAY"
+id = "KV_ID_PLACEHOLDER"
+
+# Pre-beta fixes: spend counters and rate limits in one Durable Object (SQLite-backed: available on the Free plan).
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ledger"]
+
+# Gappa Chat (2026-12-18): one Durable Object per chat holds messages until every member's phone has them (30 days max).
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatRoom"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["ChatRoom"]
+
+# Shown in the privacy policy at /privacy (see PRIVACY-TEMPLATE.md). Calls stay off unless CALLS_ENABLED = "1".
+[vars]
+OPERATOR_NAME = ""
+OPERATOR_CONTACT = ""
+CALLS_ENABLED = "0"

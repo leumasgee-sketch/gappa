@@ -1,0 +1,237 @@
+/*
+* Copyright 2016 Luca Martino.
+*
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copyFile of the License at
+*
+* http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+*/
+
+
+
+apply plugin: 'com.android.application'
+
+// Public Gappa. Every address and id below is a placeholder you can override; none of them points at a private service.
+//   -PappId=...          application id (default app.gappa.open)
+//   -PclaudeRelayUrl=... your own relay (relay/README.md); empty = no relay: own Claude key or offline only
+//   -PmodelRepo=...      GitHub repo whose public release holds the model pack (see docs/model-pack.md)
+//   -Pregion=...         region named in the Claude prompts (default Maharashtra), see docs/adapting.md
+//   -Pcalls              build the video/voice call feature (needs a relay with TURN, see relay/README.md)
+ext.APP_ID = (project.findProperty("appId") ?: "app.gappa.open").toString()
+ext.CALLS = project.hasProperty("calls")
+ext.MODEL_REPO = (project.findProperty("modelRepo") ?: "").toString()
+
+ext {
+    supportLibraryVersion = '1.0.0'
+    grpcVersion = '1.11.0'
+}
+
+// mr101: reads the Firebase settings for one app id from app/google-services.json (no Google Services plugin needed).
+def fcmConfig(String appId) {
+    def out = [appId: "", apiKey: "", projectId: "", senderId: ""]
+    def f = file("google-services.json")
+    if (!f.exists()) return out
+    def j = new groovy.json.JsonSlurper().parse(f)
+    def client = j.client?.find { it.client_info?.android_client_info?.package_name == appId }
+    if (client == null) return out
+    out.appId = client.client_info.mobilesdk_app_id ?: ""
+    out.apiKey = client.api_key?.getAt(0)?.current_key ?: ""
+    out.projectId = j.project_info?.project_id ?: ""
+    out.senderId = j.project_info?.project_number ?: ""
+    return out
+}
+
+android {
+    namespace 'nie.translator.rtranslator'
+    compileSdkVersion 36
+    ndkVersion "28.2.13676358"
+    defaultConfig {
+        applicationId APP_ID
+        targetSdkVersion 36   // mr66: Google Play needs 35+, 36 from 31 Aug 2026 (was 32)
+        versionCode 1
+        versionName '1.0.0'
+        minSdkVersion 24
+        // mr61 (pre-beta review item 4): no GitHub token in the APK any more. Model packs and app updates come
+        // through the family relay, which holds the read-only token (MODELS_READ_TOKEN, set by relay-deploy.yml).
+        // mr51: address of a group Claude relay (-PclaudeRelayUrl only, never read from the environment, so a
+        // stray CLAUDE_RELAY_URL variable cannot leak into a build; not a secret). Public default: none
+        // mr115/116: calls exist only in the Gappa Test app for now; "" = the same relay as everything else
+        buildConfigField "boolean", "CALLS", CALLS ? "true" : "false"
+        buildConfigField "String", "CALL_RELAY_URL", "\"" + (project.findProperty("callRelayUrl") ?: "") + "\""
+        buildConfigField "String", "CLAUDE_RELAY_URL", "\"" + (project.findProperty("claudeRelayUrl") ?: "") + "\""
+        buildConfigField "String", "MODEL_REPO", "\"" + MODEL_REPO + "\""
+        buildConfigField "String", "REGION", "\"" + (project.findProperty("region") ?: "Maharashtra") + "\""
+        manifestPlaceholders = [appLabel: "@string/app_name"]
+        ndk { abiFilters 'arm64-v8a' }   // mr24: only the Pixel's ABI (drops about 22 MB of other libraries)
+        externalNativeBuild {
+            cmake {
+                cppFlags ''
+                arguments '-DCMAKE_JOB_POOLS=compile=1', '-DCMAKE_JOB_POOL_COMPILE=compile', '-DCMAKE_JOB_POOL_LINK=compile'
+                abiFilters 'arm64-v8a'
+            }
+        }
+    }
+
+    // mr65: Play upload key, only on CI (secrets UPLOAD_KEYSTORE_B64, UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS,
+    // UPLOAD_KEY_PASSWORD). Never in the repo or project files. Without it the release bundle is left unsigned.
+    signingConfigs {
+        if (System.getenv("UPLOAD_KEYSTORE_FILE")) {
+            upload {
+                storeFile file(System.getenv("UPLOAD_KEYSTORE_FILE"))
+                storePassword System.getenv("UPLOAD_STORE_PASSWORD")
+                keyAlias System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            multiDexEnabled true
+            debuggable true
+        }
+        release {
+            // Enables code shrinking, obfuscation, and optimization for only
+            // your project's release build type.
+            minifyEnabled false
+
+            // Enables resource shrinking, which is performed by the
+            // Android Gradle plugin.
+            shrinkResources false
+
+            // Includes the default ProGuard rules files that are packaged with
+            // the Android Gradle plugin. To learn more, go to the section about
+            // R8 configuration files.
+            proguardFiles getDefaultProguardFile(
+                    'proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
+            debuggable false
+            // mr65: the Play bundle is signed with the upload key; Play re-signs it (Play App Signing)
+            signingConfig System.getenv("UPLOAD_KEYSTORE_FILE") ? signingConfigs.upload : null
+        }
+    }
+    // mr5: keep the Marathi model uncompressed in the APK so it can be copied out quickly
+    aaptOptions {
+        noCompress 'onnx', 'data', 'SRC', 'txt'   // mr12: IndicTrans2 tokenizer files are copied with a size check
+        // mr24: the big models are NOT packed into the APK any more, even if their folders are in assets/
+        // (they are added once on the phone with Settings > Model files). Keeps each update small.
+        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:<dir>indic_mr:<dir>indic_mr600:<dir>punct_mr:<dir>parakeet_en:<dir>indictrans2:<dir>indictrans2_en_mr:family.tsv:SHA256SUMS-family.txt'
+    }
+    // mr24: compress the native libraries inside the APK (smaller download; Android unpacks them at install)
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+    // mr43: the Anthropic Java SDK uses java.time etc.; desugaring makes it run on Android 7 (minSdk 24)
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lintOptions {
+        checkReleaseBuilds false
+        // Or, if you prefer, you can continue to check for errors in release builds,
+        // but continue the build even when errors are found:
+        abortOnError false
+    }
+    configurations.all {
+        resolutionStrategy.force 'com.google.code.findbugs:jsr305:3.0.2'
+        resolutionStrategy.force "com.android.support:support-annotations:$supportLibraryVersion"
+    }
+    // mr65 (Play build, owner 2026-12-12 "I just don't want them having to install sus apps"):
+    // two flavours of the same app. "sideload" = the APK on GitHub releases (current app id, in-app updater,
+    // debug key). "play" = the Google Play bundle: own app id, no self-updater and no install permission
+    // (Play forbids apps that update themselves), signed with the upload key, not debuggable.
+    flavorDimensions "dist"
+    productFlavors {
+        sideload {
+            dimension "dist"
+            buildConfigField "boolean", "PLAY", "false"
+        }
+        play {
+            dimension "dist"
+            applicationId APP_ID
+            buildConfigField "boolean", "PLAY", "true"
+            // mr101: Gappa Chat push (Firebase Cloud Messaging). CI writes app/google-services.json from the secret
+            // GOOGLE_SERVICES_JSON; without it the fields stay empty and chat falls back to its 15-minute check.
+            def fcm = fcmConfig(APP_ID)
+            buildConfigField "String", "FCM_APP_ID", "\"" + fcm.appId + "\""
+            buildConfigField "String", "FCM_API_KEY", "\"" + fcm.apiKey + "\""
+            buildConfigField "String", "FCM_PROJECT_ID", "\"" + fcm.projectId + "\""
+            buildConfigField "String", "FCM_SENDER_ID", "\"" + fcm.senderId + "\""
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path file('src/main/cpp/CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+}
+
+dependencies {
+    //implementation fileTree(include: ['*.jar'], dir: 'libs')
+    // Support libraries
+    implementation "com.google.android.material:material:1.9.0"  //1.9.0
+    implementation "androidx.cardview:cardview:1.0.0"
+    implementation "androidx.recyclerview:recyclerview:1.0.0"
+    implementation 'androidx.constraintlayout:constraintlayout:1.1.3'
+    implementation "androidx.preference:preference:1.1.0-alpha02"  //prima era 1.1.0-alpha02
+    implementation "androidx.core:core-splashscreen:1.0.1"
+    implementation "androidx.lifecycle:lifecycle-extensions:2.2.0"
+    //implementation 'androidx.core:core-ktx:1.10.0'
+    //ONNX Runtime
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.19.0'  //latest.release
+    implementation 'com.microsoft.onnxruntime:onnxruntime-extensions-android:0.12.4'   //latest.release
+    // mr15: ML Kit language ID, the JWT parser, the Room database, WorkManager and ExifInterface removed (unused)
+    // mr43: Claude mode (Claude API translation) and the key kept encrypted on the phone
+    implementation 'com.anthropic:anthropic-java:3.16.0'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+    // mr101: Gappa Chat push, Play build only (Firebase Cloud Messaging; wakes the phone, carries no message text)
+    playImplementation 'com.google.firebase:firebase-messaging:25.1.3'
+    // mr115: video calls with captions (Google's WebRTC, packaged for Maven Central by webrtc-sdk; org.webrtc API)
+    implementation 'io.github.webrtc-sdk:android:150.7871.10'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'   // mr115: call signalling WebSocket (already pulled in by anthropic-java)
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
+    // Tests
+    testImplementation 'junit:junit:4.12'
+    testImplementation 'org.json:json:20240303'   // mr44: real org.json for ClaudeTranslator.parse tests
+    androidTestImplementation 'androidx.test:runner:1.2.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.2.0'
+}
+
+// mr24: the mr5 build-time download of the old Marathi model (assets/indic_mr) is gone. The 600M model
+// (indic_mr600) has replaced it since mr17, and models now come from the model packs (Settings > Model files).
+
+// The adb "test partner" used during private development is not part of the public app: an empty stand-in.
+android.sourceSets.main.java.srcDirs += ['src/noPartner/java']
+androidComponents.onVariants(androidComponents.selector().all(), { v ->
+    if (CALLS) v.sources.manifests.addStaticManifestFile("src/calls/AndroidManifest.xml")
+})
+
+// Licence and notice files go inside the APK too (assets/licenses/), so anyone who gets only the APK
+// still receives them: Apache 2.0 + NOTICE, the third-party list, the font licence and the native-code
+// licences (SentencePiece and its third_party folder).
+def licenseAssetsDir = layout.buildDirectory.dir("generated/licenseAssets").get().asFile
+def copyLicenseAssets = tasks.register("copyLicenseAssets", Copy) {
+    into(new File(licenseAssetsDir, "licenses"))
+    from(rootProject.file("LICENSE.txt"))
+    from(rootProject.file("NOTICE.txt"))
+    from(rootProject.file("THIRD_PARTY_NOTICES.md"))
+    from(rootProject.file("licenses/OFL-1.1.txt"))
+    from(file("src/main/cpp/LICENSE")) { rename { "LICENSE-sentencepiece.txt" } }
+    ["absl", "darts_clone", "esaxx", "protobuf-lite"].each { n ->
+        from(file("src/main/cpp/third_party/$n/LICENSE")) { rename { "LICENSE-${n}.txt" } }
+    }
+}
+android.sourceSets.main.assets.srcDirs += [licenseAssetsDir]
+tasks.named("preBuild") { dependsOn(copyLicenseAssets) }

@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--https://developer.android.com/reference/android/speech/tts/TextToSpeech-->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- mr66 (targetSdk 36): typed foreground services and the Android 13+ notification permission -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- calls (camera, full-screen ring, call screen/service): src/calls/AndroidManifest.xml, only in builds with calls -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- mr15: Bluetooth and location permissions removed with Conversation mode -->
+
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- mr61: in-app updates (the person confirms in Android's installer) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:name="nie.translator.rtranslator.Global"
+        tools:replace="android:allowBackup"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:icon="@mipmap/ic_launcher"
+        android:label="${appLabel}"
+        android:requestLegacyExternalStorage="true"
+        android:enableOnBackInvokedCallback="false"
+        android:largeHeap="true"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Speech"
+        tools:ignore="GoogleAppIndexingWarning">
+        <activity
+            android:name="nie.translator.rtranslator.LoadingActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@style/Theme.App.Starting"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!--configChanges serve a evitare il riavvio dell' activity quando ruota e quindi per evitare che alla rotazione si notifichi con un Toast l' avvio del
+        service in background, inoltre così la rotazione sarà più fluida e per ora non abbiamo problemi ne per la rotazione ne per il ridimensionamento quando in finestra-->
+        <activity
+            android:name="nie.translator.rtranslator.voice_translation.VoiceTranslationActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:windowSoftInputMode="adjustResize|stateAlwaysHidden"
+            android:theme="@style/Theme.Speech" />
+        <activity
+            android:name="nie.translator.rtranslator.settings.SettingsActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Settings" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+        <activity
+            android:name="nie.translator.rtranslator.access.AccessActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Speech" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+        <activity android:name="nie.translator.rtranslator.GeneralActivity" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+        <!-- mr29: log zip for the share sheet (Send logs without a repo) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/log_paths" />
+        </provider>
+        <!-- mr28: chats, one per family member -->
+        <!-- mr21: voice clips (WhatsApp voice notes) and text shared from other apps -->
+        <activity
+            android:name="nie.translator.rtranslator.clips.ShareReceiverActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:label="@string/share_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+        <!-- mr24: "Translate (Gappa)" in any app's text-selection menu -->
+        <activity
+            android:name="nie.translator.rtranslator.clips.ProcessTextActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/process_text_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <!-- family version: first-launch language + model download -->
+        <activity
+            android:name="nie.translator.rtranslator.family.SetupActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Speech" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+        <service android:name="nie.translator.rtranslator.family.ModelDownload" android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service android:name="nie.translator.rtranslator.family.AccessRequest" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name="nie.translator.rtranslator.family.Privacy" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name="nie.translator.rtranslator.family.PackUpdates" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- mr112: one reminder a day while the language files are missing -->
+        <service android:name="nie.translator.rtranslator.family.DownloadNag" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- mr91: offline lines re-checked by Claude when the network returns -->
+        <service android:name="nie.translator.rtranslator.cloud.Recheck" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- mr61: daily app-update check on Wi-Fi -->
+        <service android:name="nie.translator.rtranslator.tools.AppUpdate" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name="nie.translator.rtranslator.voice_translation._walkie_talkie_mode._walkie_talkie.WalkieTalkieService"
+            android:foregroundServiceType="microphone"/>
+        <service android:name="nie.translator.rtranslator.GeneralService" />
+        <!-- mr31: offline English for Marathi WhatsApp messages, from their notifications (read-only) -->
+        <service android:name="nie.translator.rtranslator.notify.WhatsAppNotificationService"
+            android:label="@string/notify_listener_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- mr46: running transcript -->
+        <activity
+            android:name="nie.translator.rtranslator.tools.TranscriptActivity"
+            android:exported="false"
+            android:label="${appLabel}"
+            android:theme="@style/Theme.Gappa.Light" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" /><!-- mr86: own title row; the window title bar hid the tabs edge to edge -->
+        <!-- mr100: Gappa Chat (family messaging through the relay) -->
+        <activity
+            android:name="nie.translator.rtranslator.chat.ChatsActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Gappa.Light" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+        <activity
+            android:name="nie.translator.rtranslator.chat.ChatActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize|stateHidden"
+            android:theme="@style/Theme.Gappa.Light" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+        <service android:name="nie.translator.rtranslator.chat.Chat" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- 12-20: "your message hasn't been delivered yet" check, an hour after sending -->
+        <service android:name="nie.translator.rtranslator.chat.LateCheck" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- mr43: "Reply in English" and "Send" on WhatsApp translation notifications -->
+        <receiver android:name="nie.translator.rtranslator.notify.ReplyFlow" android:exported="false" />
+        <uses-library
+            android:name="com.sec.android.app.multiwindow"
+            android:required="false" />
+        <receiver android:name=".access.DownloadReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

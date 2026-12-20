@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+    * Copyright 2016 Luca Martino.
+    *
+    * Licensed under the Apache License, Version 2.0 (the "License");
+    * you may not use this file except in compliance with the License.
+    * You may obtain a copyFile of the License at
+    *
+    * http://www.apache.org/licenses/LICENSE-2.0
+    *
+    * Unless required by applicable law or agreed to in writing, software
+    * distributed under the License is distributed on an "AS IS" BASIS,
+    * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    * See the License for the specific language governing permissions and
+    * limitations under the License.
+    *-->
+
+
+<resources>
+    <string name="app_name" translatable="false">Gappa</string>
+
+    <string name="mic">mic</string>
+    <string name="btHeadset">bt-headset</string>
+    <string name="exit">exit</string>
+    <string name="retry">retry</string>
+    <string name="continue_without_tts">continue</string>
+    <string name="delete">delete</string>
+    <string name="no_devices">no devices</string>
+    <string name="available">available</string>
+    <string name="not_available">not available</string>
+    <string name="loading">loading…</string>
+    <string name="forward">forward</string>
+    <string name="no_graph_data">No usage data present</string>
+    <string name="conversation">Conversation</string>
+    <string name="connection">Connection</string>
+    <string name="translate">Translate</string>
+    <string name="fix">fix</string>
+    <string name="automatic">Automatic</string>
+    <string name="chat">Chat</string>
+    <string name="select_tts">Select TTS</string>
+
+    <string name="notification_channel_name">use in background notification</string>
+
+    <string name="age_check_box">I declare that I am at least 14 years old</string>
+    <string name="privacy_check_box">I declare that I have read the <a href="https://github.com/leumasgee-sketch/gappa/blob/main/PRIVACY.md">privacy policy</a></string>
+
+    <string name="toast_working_background">The translator is still working in the background</string>
+    <string name="toast_download_completed">Download completed</string>
+    <string name="toast_download_error">There was an error with the download, open Gappa to try again</string>
+    <string name="toast_missing_notification_permission">To ensure this mode works properly in the background, enable notifications</string>
+
+    <string name="dialog_confirm_delete">Confirm cancellation</string>
+    <string name="dialog_confirm_exit">Confirm exit</string>
+    <string name="dialog_confirm_disconnection">Are you sure you want to disconnect from&#160;</string>
+    <string name="dialog_confirm_connection">Are you sure to connect with&#160;</string>
+    <string name="dialog_confirm_connection_request">Accept connection request from&#160;</string>
+    <string name="dialog_select_file">Select file</string>
+    <string name="dialog_select_personal_language">Select personal language</string>
+    <string name="dialog_select_first_language">Select primary language</string>
+    <string name="dialog_select_second_language">Select secondary language</string>
+    <string name="dialog_insert_name">Insert your name</string>
+
+    <string name="menu_image_select_from_gallery">Select from gallery</string>
+    <string name="menu_image_remove">Remove</string>
+
+    <string name="hint_edit_text_message">Write a message</string>
+    <string name="hint_user_name">Name</string>
+    <string name="hint_text">Insert text</string>
+
+    <string name="error_missing_location_permissions">It is not possible to use the Conversation mode without location and bluetooth permissions, go to the settings to grant them, or reinstall the app</string>
+    <string name="error_missing_mic_permissions">Without the microphone permission the voice recognition does not work, go to the settings to grant the permission or reinstall the app</string>
+    <string name="error_tts_toast">Missing tts</string>
+    <string name="error_tts">There was an error with the tts initialization, do you want to continue without tts?</string>
+    <string name="error_missing_tts">In this device there is no google tts engine, download it to be able to use the tts</string>
+    <string name="error_wrong_api_key_file">The key file to use the API does not work, insert a working key file</string>
+    <string name="error_missing_api_key_file">Enter the key file to use the API</string>
+    <string name="error_missing_bluetooth_le">It is not possible to use the Conversation mode because this device does not have Bluetooth Low Energy</string>
+    <string name="error_internet_lack_loading">To start Gappa an internet connection is required, check your connection</string>
+    <string name="error_internet_lack_accessing">To perform the operation an internet connection is required, check your connection</string>
+    <string name="error_internet_lack_services">Unable to translate message, check internet connection</string>
+    <string name="error_internet_lack_loading_languages">To view the languages you need an internet connection, check your connection and try again</string>
+    <string name="error_connection_rejected">refused the connection request</string>
+    <string name="error_connection">Connection error</string>
+    <string name="error_starting_search">Error starting search</string>
+    <string name="error_cannot_interact_connection">cannot interact with devices during connection</string>
+    <string name="error_cannot_interact_disconnection">cannot interact with devices during disconnection</string>
+    <string name="error_wait_initialization">Wait for initialization</string>
+    <string name="error_invalid_key">Enter a valid key file</string>
+    <string name="error_picking_file">Error while taking the file, try again</string>
+    <string name="error_selecting_image">Error during image selection, use another gallery to select it</string>
+    <string name="error_wait_download_end">Wait download finishes</string>
+    <string name="error_age_unchecked">You must be at least 14 years old to use the app</string>
+    <string name="error_privacy_unchecked">You must have read the privacy policy to use the app</string>
+    <string name="error_missing_username">Insert a name</string>
+    <string name="error_wrong_username">The text contains illegal characters, only the following characters are allowed: </string>
+    <string name="error_models_loading">There was an error loading the files of the models for translation and speech recognition, probably some files are corrupted, try restarting the app, if the problem persists then press the fix button and only the corrupted files will be re-downloaded.</string>
+    <string name="error_download">Error in the download, please ensure you have internet connection and retry:</string>
+    <string name="error_transfer">Error in the transfer of the downloaded file from external to internal memory, please ensure you have not removed an sd card or other external storage devices and retry keeping the app open:</string>
+    <string name="error_ram">Your device has less than 6GB of RAM, the app needs at least 6GB of RAM to work, you can still try to use it, but it will most likely crash.</string>
+    <string name="error_storage">Low storage space, the download may fail</string>
+
+    <string name="title_graph">DOLLARS (USD) SPENT EVERY HOUR</string>
+    <string name="title_image_selector">user image</string>
+
+    <string name="home_walkietalkie_mode">WalkieTalkie Mode</string>
+    <string name="home_conversation_mode">Conversation Mode</string>
+    <string name="title_fragment_conversation">Conversation</string>
+    <string name="title_fragment_walkie_talkie">Marathi ⇄ English</string>
+    <string name="title_fragment_notice">Notice</string>
+    <string name="title_fragment_user_data">Insert your data</string>
+    <string name="title_fragment_download">Download of models</string>
+
+    <string name="title_activity_settings">Settings · सेटिंग्ज</string>
+    <string name="title_activity_credit">APIs management</string>
+
+    <string name="header_recents_peers">recents</string>
+    <string name="header_found_peers">found</string>
+    <string name="header_connected_peers">connected</string>
+    <string name="header_key">APIs key</string>
+
+    <string name="description_cost">The voice recognition rounds the cost of each request to the nearest multiple of 15 seconds, the average total cost (both translator and voice recognition), without taking into account the rounding, is 2.5 dollars per hour, also for WalkieTalkie must add the language detection costs to the translation, to learn more read the <a href="https://github.com/niedev/RTranslator">tutorial</a></string>
+    <string name="description_discovery">This screen will search and make us visible to other devices that use Gappa
+        to be able to establish a connection with them and start the conversation</string>
+    <string name="description_key">To find out how to get the key file read the <a href="https://github.com/niedev/RTranslator">tutorial</a></string>
+    <string name="description_fragment_user_data">Your name will be displayed by all nearby devices, while your profile picture will only be shown on devices with which you have already had conversations</string>
+    <string name="description_fragment_download">Now Gappa will download the neural network models necessary for translation and speech recognition, once finished you can start using the app (even offline).</string>
+    <string name="description_conversation">The Conversation mode is the main feature of Gappa, it allows you to translate a conversation between several people in real time, for a better experience it is recommended to connect bluetooth headphones to the phone,
+        furthermore the application will continue to work also in background and with the phone on standby (however, some phones may have performance issues when the app runs in the background)</string>
+    <string name="description_walkie_talkie">Marathi and English on one phone. Offline models always work; Claude mode adds Claude for harder lines when you have signal.\n\nSpeak: tap मराठी or English, speak, then tap it again.\n\nType: write in the box at the bottom and press send. Marathi script goes to English, anything else to Marathi.</string>
+    <string name="notification_ready">Ready to translate</string>
+    <string name="typed_text_hint">Type Marathi or English</string>
+    <string name="question_auto">\? Auto</string>
+    <string name="question_yes">\? Question</string>
+    <string name="question_no">. Statement</string>
+    <string name="more_actions">More</string>
+    <string name="draft_check">Check the words, fix anything wrong, then press send.</string>
+    <string name="draft_hint">Check, then send</string>
+    <string name="menu_speak_marathi_slowly">Say the Marathi slowly</string>
+    <string name="menu_speak_english_slowly">Say the English slowly</string>
+    <string name="menu_fix_recognised">Fix the words heard (speech recognition)</string>
+    <string name="menu_fix_meaning">Fix the English meaning (translation)</string>
+    <string name="menu_fix_name">Fix a family name (personal words)</string>
+    <string name="menu_copy">Copy translation</string>
+    <string name="menu_copy_both">Copy both (original and translation)</string>
+    <string name="save_and_translate">Save and translate again</string>
+    <string name="save">Save</string>
+    <string name="name_heard_hint">How it came out (e.g. the wrong word)</string>
+    <string name="name_right_hint">Right name in Marathi</string>
+    <string name="name_english_hint">English spelling</string>
+    <string name="name_fix_explain">The app will recognise and keep this name from now on. It stays on this phone only.</string>
+    <string name="quick_phrases">Quick phrases</string>
+    <string name="face_to_face">Face to face</string>
+    <string name="quick_phrase_add">Save \"%s\" as a quick phrase</string>
+    <string name="quick_phrase_remove">Remove a phrase…</string>
+    <string name="quick_phrase_added">Saved</string>
+    <string name="preference_header_culture">Marathi conversation</string>
+    <string name="preference_title_politeness">How to address the listener in Marathi</string>
+    <string-array name="politeness_entries">
+        <item>Respectful (तुम्ही) – elders, most adults</item>
+        <item>Close (तू) – children, close friends</item>
+        <item>Formal (आपण) – very formal</item>
+        <item>As the translator writes it</item>
+    </string-array>
+    <string-array name="politeness_values">
+        <item>respectful</item>
+        <item>close</item>
+        <item>formal</item>
+        <item>auto</item>
+    </string-array>
+    <string name="preference_title_listener_woman">Marathi listener is a woman</string>
+    <string name="preference_description_listener_woman">Used for tu-forms (तू गेलीस) and some verb endings</string>
+    <string name="preference_title_speaker_woman">I am a woman</string>
+    <string name="preference_description_speaker_woman">Marathi verbs change with the speaker\'s gender (मी गेलो / मी गेले)</string>
+    <string name="preference_title_romanised">Show Marathi in Latin letters</string>
+    <string name="preference_description_romanised">So you can read Marathi aloud</string>
+    <string name="preference_title_cultural_notes">Cultural notes</string>
+    <string name="preference_description_cultural_notes">Short notes on places, food, festivals, family words and sayings</string>
+    <string name="preference_title_round_trip">Double-check translations</string>
+    <string name="preference_description_round_trip">Translates back in the background and warns when the meaning may have changed</string>
+    <string name="preference_title_check_before">Check speech before translating</string>
+    <string name="preference_description_check_before">Shows the words heard in the box first, so you can fix them, then press send</string>
+    <string name="share_label">Translate with Gappa</string>
+    <string name="clip_which_language">Voice clip: which language is spoken?</string>
+    <string name="clip_marathi">मराठी (Marathi)</string>
+    <string name="clip_english">English</string>
+    <string name="clip_reference_title">What was said in the clip?</string>
+    <string name="clip_reference_question">Use this text as what was said in the voice clip from %1$s (%2$d:%3$02d)? The app then checks how many words it heard right.</string>
+    <string name="clip_reference_yes">Yes, check the clip</string>
+    <string name="clip_reference_no">No, translate it</string>
+    <string name="clip_reference_add">What the sender said</string>
+    <string name="clip_reference_explain">Type or paste the words the sender wrote for this voice note (in Marathi script for Marathi).</string>
+    <string name="clip_reference_hint">What was said</string>
+    <string name="clip_reference_check">Check</string>
+    <string name="clip_paste">Paste</string>
+    <string name="clip_ask_sender">Ask the sender</string>
+    <string name="preference_title_keep_clips">Keep shared voice clips in Downloads</string>
+    <string name="preference_description_keep_clips">Copies each shared voice clip to Downloads/Gappa-clips, for testing the speech recognition later</string>
+    <string name="typed_text_send">Translate typed text</string>
+    <string name="description_notice">Gappa is based on <a href="https://github.com/niedev/RTranslator">RTranslator</a>. It recognises speech with AI4Bharat IndicConformer (Marathi) and NVIDIA Parakeet (English), and translates with AI4Bharat IndicTrans2, all on the phone. These models need a fairly modern phone with plenty of memory, so older phones may be slow. Licences for everything Gappa uses are listed in THIRD_PARTY_NOTICES.md in the project on GitHub and inside the app.</string>
+    <string name="description_download">Downloading %1$s</string>
+    <string name="description_transfer">Transferring %1$s in internal memory</string>
+    <string name="description_integrity_check">Checking integrity of %1$s</string>
+    <string name="description_tts">To speak, Gappa uses the system\'s default TTS engine, the recommended TTS is the <a href="https://play.google.com/store/apps/details?id=com.google.android.tts">Google TTS</a>, but you can choose the one you prefer, to select it, click on the button below</string>
+
+    <string name="preference_header_language">Language</string>
+    <string name="preference_header_output">Output</string>
+    <string name="preference_header_input">Input</string>
+    <string name="preference_header_advanced">Advanced</string>
+    <string name="preference_title_save_transcript">Save transcript</string>
+    <string name="preference_description_save_transcript">Save every translation, with the original words, to a log file kept privately in the app. It is written as you go, so it survives a crash. Send logs uploads it to your private logs repository and then removes it from the phone.</string>
+
+    <string name="preference_title_mic_sensitivity">Microphone sensitivity</string>
+    <string name="preference_title_languages_quality">Support low quality languages</string>
+    <string name="preference_title_show_original_transcription">Show original transcriptions beyond the translation</string>
+    <string name="preference_title_support_tts_quality">Support languages with low quality tts</string>
+    <string name="preference_title_language">Personal language</string>
+    <string name="preference_title_tts">Text to speech</string>
+    <string name="preference_title_speech_timeout">End of voice timeout</string>
+    <string name="preference_title_prev_voice_duration">Voice anticipation duration</string>
+    <string name="preference_title_beam_size">Beam Search (beta)</string>
+
+    <string name="preference_description_mic_sensitivity">Select the volume level you need to start and maintain voice recognition</string>
+    <string name="preference_description_languages_quality">It allow to also supports languages that have low translation or speech recognition quality</string>
+    <string name="preference_description_show_original_transcription_msg_preference">It allows to show the original transcription beyond the translation of the message.</string>
+    <string name="preference_description_support_tts_quality">It allow to also supports languages that have a low quality speech synthesizer</string>
+    <string name="preference_description_tts">System settings of tts, an eventual change of the preferred engine will be applied only after the restart of the app</string>
+    <string name="preference_description_speech_timeout">Select the time after you stop talking to send the transcribed text</string>
+    <string name="preference_description_prev_voice_duration">Select the length of the recording before you start speaking that will be included in the voice recognition</string>
+    <string name="preference_description_beam_size">Set the beam size of the beam search algorithm, to improve translation quality at the expense of speed (only for text translation)</string>
+    <string name="conversation_mode" >Conversation</string>
+    <string name="conversation_mode_running" >Conversation mode is running...</string>
+    <string name="walkietalkie_mode" >WalkieTalkie</string>
+    <string name="walkietalkie_mode_running" >Marathi ⇄ English is open</string>
+
+    <!-- mr24: models outside the APK -->
+    <string name="preference_header_models">Model files</string>
+    <string name="preference_title_models">Model files</string>
+    <string name="preference_models_ok">All models ready. Tap to see them or add a model pack.</string>
+    <string name="preference_models_problem">Needs attention: %1$s. Tap to add a model pack.</string>
+    <string name="process_text_label">Translate (Gappa)</string>
+    <!-- family version: My language, first-launch setup, model download, WhatsApp in both directions -->
+    <string name="preference_header_my_language">🌐 My language · माझी भाषा</string>
+    <string name="preference_title_my_language">🌐 My language · माझी भाषा</string>
+    <string-array name="my_language_entries">
+        <item>English (Marathi messages are shown in English)</item>
+        <item>मराठी (English messages are shown in Marathi)</item>
+    </string-array>
+    <string-array name="my_language_values" translatable="false">
+        <item>en</item>
+        <item>mr</item>
+    </string-array>
+    <string name="preference_title_model_download">Download models</string>
+    <string name="preference_description_model_download">Downloads all models in one go over Wi-Fi (about 1.6 GB)</string>
+    <string name="preference_header_whatsapp">WhatsApp messages and voice notes</string>
+    <string name="preference_title_notify_access">Notification access</string>
+    <string name="preference_description_notify_access">Needed to read WhatsApp notifications</string>
+    <string name="preference_title_notify_translate">Translate WhatsApp notifications</string>
+    <string name="preference_description_notify_translate">Messages in the other language get a translated notification, translated online by Claude (on the phone when offline). Nothing is changed in WhatsApp.</string>
+    <string name="preference_title_notify_contacts">Only these contacts</string>
+    <string name="preference_description_notify_contacts">Names as WhatsApp shows them, separated by commas (part of a name is enough, e.g. Ravi). Leave empty for everyone.</string>
+    <string name="preference_title_notify_groups">Group chats too</string>
+    <string name="preference_description_notify_groups">Off: group messages are not translated (groups are full of long forwards). A group named in the list above is still translated.</string>
+    <string name="notify_listener_label">Gappa: WhatsApp translations</string>
+    <string name="notify_access_title">How WhatsApp translation uses your messages</string>
+    <string name="notify_access_message">This app reads the notifications WhatsApp shows on this phone, so it can translate messages from your chats. Group chats are skipped unless you name them in Settings.\n\n• Messages are translated online by Claude, and on this phone when there is no connection.\n• For Claude, the message text and the last few messages of that chat (for context) are sent to Anthropic\'s Claude to translate them. The family relay passes them on without keeping them.\n• Nothing else in your notifications is read, kept or shared.\n\nTap Agree, then on the next screen turn on \"Gappa: WhatsApp translations\".\n\nIf Android says it is a restricted setting: open App info for Gappa, tap the ⋮ menu, choose \"Allow restricted settings\", then come back and switch this on again.</string>
+    <string name="notify_access_open">Agree and open</string>
+    <string name="notify_access_app_info">App info</string>
+    <string name="notify_access_on">On: WhatsApp notifications can be read</string>
+    <string name="notify_access_off">Off: tap to turn on</string>
+    <string name="notify_channel">WhatsApp translations</string>
+    <string name="notify_channel_desc">Translated WhatsApp messages</string>
+    <string name="notify_sender_in_chat">%1$s in %2$s</string>
+    <string name="reply_in_english">Reply in English</string>
+    <string name="reply_in_marathi">Reply in Marathi</string>
+    <string name="reply_channel">WhatsApp replies</string>
+    <string name="reply_channel_desc">Your reply, translated, to check before sending</string>
+    <string name="reply_to">Reply to %1$s</string>
+    <string name="reply_translating">Translating: %1$s</string>
+    <string name="reply_failed">Could not translate. Open the app and try again.</string>
+    <string name="reply_offline">Offline</string>
+    <string name="reply_you_wrote">You wrote: %1$s</string>
+    <string name="check_claude_says">Claude\'s version says: %1$s</string>
+    <string name="check_offline_said">Offline would have said: %1$s</string>
+    <string name="reply_it_says">It says: %1$s</string>
+    <string name="reply_check_title">Reply to %1$s (check, then Send)</string>
+    <string name="reply_updated">Updated: this is Claude\'s version. Check it, then Send.</string>
+    <string name="reply_send">Send</string>
+    <string name="reply_sent">Sent to %1$s</string>
+    <string name="reply_copied">Reply copied</string>
+    <string name="reply_copied_tap">Tap to open WhatsApp, then paste it to %1$s.</string>
+    <string name="landing_family">Speak: tap मराठी or English, speak, then tap it again.\n\nType: write below and press send. Marathi becomes English, English becomes Marathi.\n\nEverything is translated on this phone. No internet is needed.\n\nWhatsApp: %1$s</string>
+    <string name="landing_whatsapp_on_mr">English messages are shown in Marathi in their notifications. Tap \"Reply in Marathi\", write your answer, check it, then tap Send.</string>
+    <string name="landing_whatsapp_off">off. Turn it on in Settings › WhatsApp messages.</string>
+    <string name="setup_title">Gappa</string>
+    <string name="setup_intro">Marathi ⇄ English translation that works on this phone, without internet.</string>
+    <string name="setup_step_language">1. My language</string>
+    <string name="setup_language_explain">The app\'s screens are in this language. Messages in the other language are translated into it, and your replies are translated out of it.</string>
+    <string name="setup_step_models">3. Download the translator</string>
+    <string name="setup_models_ready">✓ All models are ready.</string>
+    <string name="setup_models_needed">The translator needs a one-time download of %1$s. Use Wi-Fi. Free space on the phone: %2$s.</string>
+    <string name="setup_no_token">This version can\'t download the models by itself. Pick the model pack file below.</string>
+    <string name="setup_download">Download (%1$s) over Wi-Fi</string>
+    <string name="setup_resume">Continue download (%1$s)</string>
+    <string name="setup_need_wifi">Connect to Wi-Fi to download</string>
+    <string name="setup_download_mobile">Use mobile data instead</string>
+    <string name="setup_mobile_warning">This downloads %1$s over mobile data. That can use up a data pack. Continue?</string>
+    <string name="setup_mobile_yes">Use mobile data</string>
+    <string name="setup_pause">Pause</string>
+    <string name="setup_pick_file">Pick a model pack file</string>
+    <string name="setup_step_whatsapp">4. WhatsApp messages (optional)</string>
+    <string name="setup_whatsapp_explain_en">Marathi WhatsApp messages get an English notification, and you can reply in English. The app needs notification access for this.</string>
+    <string name="setup_whatsapp_explain_mr">English WhatsApp messages get a Marathi notification, and you can reply in Marathi. The app needs notification access for this.</string>
+    <string name="setup_whatsapp_on">Turn on WhatsApp translation</string>
+    <string name="setup_whatsapp_done">✓ WhatsApp translation is on</string>
+    <string name="setup_start">Start</string>
+    <string name="setup_skip">Open the app now (finish setup later)</string>
+    <string name="download_title">Translator download</string>
+    <string name="download_channel">Model download</string>
+    <string name="download_starting">Starting the download…</string>
+    <string name="download_progress">%1$s of %2$s</string>
+    <string name="download_waiting_wifi">Waiting for Wi-Fi…</string>
+    <string name="download_waiting_net">Waiting for internet…</string>
+    <string name="download_cant_reach">Can\'t reach the download server from this network. Still trying… If it stays stuck, try another Wi-Fi or network, or pick the pack file below.</string>
+    <string name="landing_downloading">The translator is still downloading (%1$s). Chat and Claude translation already work; offline translation and the mic switch on by themselves when it\'s done.</string>
+    <string name="download_retrying">Connection lost. Trying again…</string>
+    <string name="download_paused">Paused. Tap Continue to carry on from here.</string>
+    <string name="download_checking">Checking the download…</string>
+    <string name="download_unpacking">Installing the models…</string>
+    <string name="download_done">✓ The translator is ready.</string>
+    <string name="download_damaged">The download was damaged and has been deleted. Please download again.</string>
+    <string name="download_incomplete">Some models are not ready: %1$s</string>
+    <string name="download_no_space">Not enough space. The download needs %1$s free; the phone has %2$s. Delete some photos or videos, then try again.</string>
+    <string name="download_failed">Download failed: %1$s</string>
+    <!-- mr57: privacy choices -->
+    <string name="setup_step_privacy">5. Your choices</string>
+    <string name="setup_privacy_explain">Everything is off until you switch it on. You can change these any time in Settings › Privacy and logs.</string>
+    <string name="privacy_logs">Send app diagnostics (timings, errors, memory use; no message text), once a day on Wi-Fi</string>
+    <string name="pf_share_chat_training">Include my Gappa Chat messages</string>
+    <string name="privacy_chat_training">The chat messages you send (and their translations) count as training pairs too. Messages others send you never do.</string>
+    <string name="privacy_training">Help improve offline translation: also send translation pairs (the app\'s translation and Claude\'s), including WhatsApp messages you receive</string>
+    <string name="privacy_history">Keep a history of my translations on this phone (never sent)</string>
+    <!-- mr58: Claude access requests -->
+    <string name="setup_step_claude">2. Ask your group admin for access</string>
+    <string name="access_explain_own">Paste your own Claude API key (it starts with sk-ant-; make one at platform.claude.com under API keys). It is stored encrypted on this phone and is sent only to Anthropic. Without a key Gappa translates offline.</string>
+    <string name="access_bad_key">That doesn\'t look like a Claude API key. It starts with sk-ant-.</string>
+    <string name="access_title">Claude access</string>
+    <string name="access_explain">Without Claude the app translates offline. Ask your group admin for access: write your name and send. Claude switches on by itself once they approve. Or paste your own Claude API key instead.</string>
+    <string name="access_pending">Your request is waiting for the admin.</string>
+    <string name="access_denied">Your last request was not approved.</string>
+    <string name="access_name">Your name</string>
+    <string name="access_note">Note for the admin (optional)</string>
+    <string name="access_own_key">Or your own Claude API key (sk-ant-…)</string>
+    <string name="access_send">Send</string>
+    <string name="access_own_saved">Your own key is saved. Claude is on and goes straight to Anthropic.</string>
+    <string name="access_button">Ask for Claude access / use my own key</string>
+    <!-- mr61: app updates -->
+    <string name="update_pref_title">Check for app update</string>
+    <string name="update_checking">Will check for an app update on Wi-Fi.</string>
+    <string name="update_none">Up to date (%1$s).</string>
+    <string name="update_failed">Couldn\'t check for an app update; will try again.</string>
+    <string name="update_ready">New version %1$s is ready. Tap to install (keeps your models and settings).</string>
+    <string name="update_ready_title">App update ready</string>
+    <string name="update_channel">App updates</string>
+    <!-- mr61: family code from the clipboard -->
+    <string name="clip_code_title">Use this family code?</string>
+    <string name="clip_code_message">You copied a family code. Use it to switch on Claude translations for harder messages?</string>
+    <string name="clip_code_yes">Use it</string>
+    <string name="clip_code_no">Not now</string>
+    <string name="clip_code_saved">Family code saved. Claude mode is on.</string>
+    <string name="privacy_voice">Share my own voice to improve speech recognition: short recordings of what I say into the app\'s mics, with what it heard. Only my voice, never voice messages from others. Wi-Fi only, about 20 MB a day at most. Only switch on if anyone else talking near you is fine with it.</string>
+    <!-- mr67: Play prominent disclosure, decline button -->
+    <string name="notify_access_decline">No thanks</string>
+    <!-- mr88: Settings strings (were literals in preferences.xml) -->
+    <string name="pf_model_update">Check for model update</string>
+    <string name="pf_claude_header">Claude mode</string>
+    <string name="pf_claude_on">Use Claude</string>
+    <string name="pf_claude_on_desc">Chats, WhatsApp messages, replies and Translate go to Claude. Without signal the phone\'s own translator steps in. Needs a family code or an API key.</string>
+    <string name="pf_claude_key">Claude API key or family code</string>
+    <string name="pf_claude_key_desc">Paste the key from platform.claude.com (API keys), or a group code (starts with rtf-) from your group admin. It is stored encrypted on this phone. A key goes only to Anthropic; a family code goes only to the family relay. Type clear to remove it.</string>
+    <string name="pf_relay">Family relay address</string>
+    <string name="pf_relay_desc">Only for family codes (rtf-…). Leave empty to use the address built into this version.</string>
+    <string name="pf_claude_model">Claude model</string>
+    <string name="pf_claude_route">Which lines go to Claude</string>
+    <string name="pf_route_mr">"Longer messages only": Marathi → English longer than this many words goes to Claude</string>
+    <string name="pf_route_en">"Longer messages only": English → Marathi longer than this many words goes to Claude</string>
+    <string name="pf_route_rt">Round-trip score below this: Claude</string>
+    <string name="pf_route_rt_desc">The offline translation is translated back and compared with what was said (0-100). Lower than this counts as hard. Higher number = more lines go to Claude.</string>
+    <string name="pf_rules">Translation rules</string>
+    <string name="pf_rules_desc">Pointers Claude always follows, one per line (like the ones you give your Claude chat).</string>
+    <string name="pf_quick">Quick translate notification</string>
+    <string name="pf_quick_desc">🎤 English and 🎤 मराठी buttons on the app\'s notification: tap, speak, tap Done.</string>
+    <string name="pf_privacy">Privacy and logs</string>
+    <string name="pf_more_header">More</string>
+    <string name="pf_show_advanced">Show advanced settings</string>
+    <string name="pf_show_advanced_desc">Claude routing, model files, speech timing and other rarely needed settings</string>
+    <string name="pf_share_logs">Send app diagnostics</string>
+    <string name="pf_share_training">Help improve offline translation</string>
+    <string name="pf_share_voice">Share my voice to improve speech recognition</string>
+    <string name="pf_keep_history">Keep translation history</string>
+    <string name="pf_send_logs">Send logs now</string>
+    <string name="pf_send_logs_desc">Shows what will be sent and lets you choose everything or diagnostics only (no message text)</string>
+    <string name="pf_logs_repo">Logs repo (GitHub owner/name)</string>
+    <string name="pf_logs_token">GitHub token for the logs repo</string>
+    <string name="pf_logs_token_desc">A fine-grained token for the logs repo only, with Contents: Read and write. Type clear to remove it.</string>
+    <string name="setup_access_first">Do this first: the translator downloads only after the admin approves this phone. Approval also switches on Claude for harder messages. Have your own Claude API key? Paste it with the same button.</string>
+    <string name="setup_waiting_approval">Waiting for the admin to approve this phone. The translator downloads by itself once approved (on Wi-Fi). You can open the app meanwhile.</string>
+    <string name="download_needs_approval">This phone isn\'t approved yet. Ask the admin for access (step 2); the download starts by itself once approved.</string>
+    <string name="access_channel">Access</string>
+    <string name="access_approved_title">Access approved</string>
+    <string name="access_approved_text">Tap to download the translator (on Wi-Fi).</string>
+    <string name="access_approved_setup_text">Tap to finish setting up Gappa.</string>
+    <string name="landing_no_models">The translator isn\'t downloaded yet: open Settings > Download models (Wi-Fi).</string>
+    <!-- mr91: offline lines re-checked by Claude when the network returns -->
+    <string name="recheck_channel">Offline re-checks</string>
+    <string name="recheck_changed_one">1 offline translation meant something different</string>
+    <string name="recheck_changed_many">%1$d offline translations meant something different</string>
+    <string name="recheck_changed_text">Claude checked them when the network came back. Tap to see them in History.</string>
+    <string name="recheck_tag_changed">⚠ Meaning changed</string>
+    <string name="recheck_tag_same">✓ Claude checked, same meaning</string>
+    <string name="tab_translate">Translate</string>
+    <string name="clear_screen">Clear the screen</string>
+    <!-- mr112 settings -->
+    <string name="pf_text_size">Text size</string>
+    <string-array name="text_size_entries"><item>Normal</item><item>Large</item><item>Extra large</item></string-array>
+    <string-array name="text_size_values" translatable="false"><item>normal</item><item>large</item><item>xlarge</item></string-array>
+    <string name="pf_translation_header">Translation</string>
+    <string name="pf_check_send">Check before sending (recommended)</string>
+    <string name="pf_check_send_desc">Before a chat message goes, see what the other person will read and what it roughly means.</string>
+    <string name="pf_both">Show both languages in every message</string>
+    <string name="pf_both_desc">Chat messages always show the original under the translation.</string>
+    <string name="pf_offline_only">Translate offline only</string>
+    <string name="pf_offline_only_desc">Off: messages are translated online by Claude, and on this phone when there is no connection. On: nothing is sent for translation, and translations are rougher.</string>
+    <string name="pf_run_setup_again">Run setup again</string>
+    <string name="pf_run_setup_again_summary">Every setup screen from the start. Your chats, family code and translator files stay.</string>
+</resources>

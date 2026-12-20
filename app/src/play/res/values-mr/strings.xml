@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">गप्पा</string>
+    <string name="setup_title" translatable="false">गप्पा</string>
+    <string name="share_label">Gappa ने भाषांतर करा</string>
+    <string name="process_text_label">भाषांतर (Gappa)</string>
+    <string name="notify_access_message">हे ॲप या फोनवर WhatsApp ने दाखवलेल्या सूचना वाचते, म्हणजे तुमच्या चॅटमधले संदेश भाषांतरित करता येतात. ग्रुप चॅट वगळले जातात, Settings मध्ये नाव दिल्याशिवाय.\n\n• संदेशांचे भाषांतर Claude ऑनलाइन करतो, आणि इंटरनेट नसताना या फोनवर होते.\n• Claude साठी संदेशाचा मजकूर आणि संदर्भासाठी त्या चॅटचे शेवटचे काही संदेश भाषांतरासाठी Anthropic च्या Claude कडे पाठवले जातात. कुटुंबाचा relay ते फक्त पुढे पाठवतो, ठेवत नाही.\n• सूचनांमधले बाकी काहीही वाचले, ठेवले किंवा पाठवले जात नाही.\n\nसहमत असाल तर दाबा, मग पुढच्या स्क्रीनवर \"Gappa: WhatsApp translations\" चालू करा.</string>
+</resources>

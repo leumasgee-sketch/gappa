@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mr89: Gappa icon for the loading screen: teal circle + the launcher foreground (a PNG).
+     mr88 pointed a <bitmap> at @mipmap/ic_launcher_round, which on Android 8+ is an adaptive-icon XML, not a bitmap:
+     the loading screen crashed on open. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/ic_launcher_background" />
+        </shape>
+    </item>
+    <item android:drawable="@mipmap/ic_launcher_foreground" />
+</layer-list>

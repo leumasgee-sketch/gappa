@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mr43: Claude mode choices -->
+<resources>
+    <string-array name="claude_model_names">
+        <item>Opus 5.5 (best, about $4 / $20 per million tokens)</item>
+        <item>Sonnet 5.5 (about half the price)</item>
+        <item>Haiku 5.5 (cheapest)</item>
+    </string-array>
+    <string-array name="claude_model_values">
+        <item>claude-opus-5-5</item>
+        <item>claude-sonnet-5-5</item>
+        <item>claude-haiku-5-5</item>
+    </string-array>
+    <string-array name="claude_route_names">
+        <item>Claude for everything (offline when Claude can\'t be reached)</item>
+        <item>Claude only for longer or harder messages</item>
+        <item>Always Claude (no offline fallback)</item>
+        <item>Offline only</item>
+    </string-array>
+    <string-array name="claude_route_values">
+        <item>auto</item>
+        <item>long</item>
+        <item>claude</item>
+        <item>offline</item>
+    </string-array>
+</resources>

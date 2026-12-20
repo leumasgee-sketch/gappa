@@ -1,0 +1,1 @@
+IndicTrans2 public base 2026-12-20 (unmodified ai4bharat dist-200M weights, int8)

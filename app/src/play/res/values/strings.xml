@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Gappa</string>
+    <!-- mr67: Gappa wording for the Play build -->
+    <string name="setup_title" translatable="false">Gappa</string>
+    <string name="share_label">Translate with Gappa</string>
+    <string name="process_text_label">Translate (Gappa)</string>
+    <string name="notify_listener_label">Gappa: WhatsApp translations</string>
+    <string name="toast_download_error">There was an error with the download, open Gappa to try again</string>
+    <string name="notify_access_message">This app reads the notifications WhatsApp shows on this phone, so it can translate messages from your chats. Group chats are skipped unless you name them in Settings.\n\n• Messages are translated online by Claude, and on this phone when there is no connection.\n• For Claude, the message text and the last few messages of that chat (for context) are sent to Anthropic\'s Claude to translate them. The family relay passes them on without keeping them.\n• Nothing else in your notifications is read, kept or shared.\n\nTap Agree, then on the next screen turn on \"Gappa: WhatsApp translations\".</string>
+</resources>

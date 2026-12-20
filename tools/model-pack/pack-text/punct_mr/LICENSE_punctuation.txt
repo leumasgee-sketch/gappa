@@ -1,0 +1,42 @@
+Marathi punctuation model for Gappa
+
+cadence_fast.int8.onnx: derived from ai4bharat/Cadence-Fast (https://huggingface.co/ai4bharat/Cadence-Fast),
+released under the MIT License by AI4Bharat. Cadence-Fast is built on Google's Gemma 3 270M, so it is also a
+Gemma model derivative.
+MODIFIED: the vocabulary was cut to the 66,116 pieces listed in vocab_keep.txt, the model was exported to ONNX,
+and its weights were quantised to int8. No further training.
+
+gemma3_tokenizer.model: the Gemma 3 SentencePiece tokenizer, unmodified.
+
+NOTICE: Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
+(The same notice is in the separate file NOTICE in this folder.)
+Copies of the Gemma Terms of Use and the Gemma Prohibited Use Policy are in Gemma_Terms_of_Use.txt and
+Gemma_Prohibited_Use_Policy.txt in this folder. Use of these files is subject to
+the use restrictions in Section 3.2 of those terms, including the Gemma Prohibited Use Policy
+(gemma.ai/resources/prohibited_use_policy, also ai.google.dev/gemma/prohibited_use_policy). Anyone who passes
+these files on must pass on these terms and the NOTICE file too.
+
+MIT License (Cadence-Fast)
+
+The Cadence-Fast model card (https://huggingface.co/ai4bharat/Cadence-Fast) states "License: MIT" and gives
+no separate copyright line, so the copyright holder is named here as AI4Bharat.
+
+Copyright (c) AI4Bharat
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- mr66: tools/EdgeToEdge marks an activity content view as already padded -->
+    <item type="id" name="edge_to_edge_done" />
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gappa Test build 10: every pop-up on the app's warm ground with round corners (the owner: menus must match the app) -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="20dp">
+    <shape android:shape="rectangle">
+        <solid android:color="#FFF6F3EE" />
+        <corners android:radius="24dp" />
+    </shape>
+</inset>

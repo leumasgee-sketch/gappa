@@ -1,0 +1,84 @@
+# Builds, signs and publishes a public release APK. Runs when a tag like v1.0.0 is pushed (or by hand with a tag).
+# Signing key: repo secrets GAPPA_RELEASE_KEYSTORE_B64 (base64 of the .jks) and GAPPA_RELEASE_PASSWORD (store and
+# key password; alias gappa-public). Forks don't get these secrets: use your own key (docs/building.md).
+# Release notes come from docs/releases/<tag>.md when that file exists.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v1.0.0); must already exist"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      # SHA-256 of the official public signing certificate; a different key fails the build
+      EXPECTED_CERT: "43eb3b711ae7cf972cb81be106e509192c1264c689635afc19648ba93ca3757a"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Android NDK and CMake
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testSideloadDebugUnitTest
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.GAPPA_RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error::No signing key secret in this repository"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "UPLOAD_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Signed release APK
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.GAPPA_RELEASE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.GAPPA_RELEASE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: gappa-public
+        run: |
+          ./gradlew --no-daemon --max-workers=2 :app:assembleSideloadRelease -PmodelRepo=${{ github.repository }}
+          rm -f "$RUNNER_TEMP/release.jks"
+      - name: Check the APK
+        run: |
+          set -e
+          BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          APK=$(ls app/build/outputs/apk/sideload/release/*.apk | head -1)
+          "$BT/apksigner" verify --print-certs "$APK" > certs.txt
+          CERT=$(grep -m1 "SHA-256 digest" certs.txt | awk '{print $NF}')
+          [ "$CERT" = "$EXPECTED_CERT" ] || { echo "::error::APK signed with $CERT, expected $EXPECTED_CERT"; exit 1; }
+          "$BT/aapt2" dump badging "$APK" | grep -q "package: name='app.gappa.open'" || { echo "::error::wrong package id"; exit 1; }
+          unzip -l "$APK" | grep -q "assets/licenses/THIRD_PARTY_NOTICES.md" || { echo "::error::licence files missing"; exit 1; }
+          if unzip -l "$APK" | grep -q "sentencepiece_bpe.model"; then echo "::error::NLLB tokenizer is bundled"; exit 1; fi
+          if unzip -p "$APK" 'classes*.dex' | strings | grep -Eq "workers\.dev|rtf-[a-z0-9]"; then echo "::error::relay address or code in the APK"; exit 1; fi
+          cp "$APK" "Gappa-${TAG}.apk"
+          sha256sum "Gappa-${TAG}.apk" > "Gappa-${TAG}.apk.sha256"
+          cat "Gappa-${TAG}.apk.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="docs/releases/${TAG}.md"
+          [ -f "$NOTES" ] || NOTES=""
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "Gappa-${TAG}.apk" "Gappa-${TAG}.apk.sha256" --clobber
+          else
+            gh release create "$TAG" "Gappa-${TAG}.apk" "Gappa-${TAG}.apk.sha256" --title "Gappa ${TAG#v}" ${NOTES:+--notes-file "$NOTES"} --latest
+          fi

@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Family version: Marathi screens. Shown when "My language" is मराठी (or the phone is in Marathi).
+    Strings not listed here fall back to English (values/strings.xml).
+-->
+<resources>
+    <!-- main screen -->
+    <string name="title_fragment_walkie_talkie">मराठी ⇄ English</string>
+    <string name="walkietalkie_mode_running">मराठी ⇄ English चालू आहे</string>
+    <string name="notification_ready">भाषांतरासाठी तयार</string>
+    <string name="loading">लोड होत आहे…</string>
+    <string name="typed_text_hint">मराठी किंवा English लिहा</string>
+    <string name="typed_text_send">लिहिलेले भाषांतर करा</string>
+    <string name="question_auto">\? आपोआप</string>
+    <string name="question_yes">\? प्रश्न</string>
+    <string name="question_no">. विधान</string>
+    <string name="more_actions">अधिक</string>
+    <string name="automatic">आपोआप</string>
+    <string name="translate">भाषांतर करा</string>
+    <string name="draft_check">शब्द तपासा, चूक असेल तर दुरुस्त करा, मग पाठवा दाबा.</string>
+    <string name="draft_hint">तपासा, मग पाठवा</string>
+    <string name="menu_speak_marathi_slowly">मराठी हळू बोला</string>
+    <string name="menu_speak_english_slowly">English हळू बोला</string>
+    <string name="menu_fix_recognised">ऐकलेले शब्द दुरुस्त करा</string>
+    <string name="menu_fix_meaning">भाषांतराचा अर्थ दुरुस्त करा</string>
+    <string name="menu_fix_name">घरच्या व्यक्तीचे नाव दुरुस्त करा</string>
+    <string name="menu_copy">भाषांतर कॉपी करा</string>
+    <string name="menu_copy_both">दोन्ही कॉपी करा (मूळ आणि भाषांतर)</string>
+    <string name="save_and_translate">जतन करा आणि पुन्हा भाषांतर करा</string>
+    <string name="save">जतन करा</string>
+    <string name="name_heard_hint">कसे आले (उदा. चुकीचा शब्द)</string>
+    <string name="name_right_hint">मराठीत बरोबर नाव</string>
+    <string name="name_english_hint">इंग्रजी स्पेलिंग</string>
+    <string name="name_fix_explain">ॲप हे नाव यापुढे ओळखेल. ते फक्त या फोनवरच राहते.</string>
+    <string name="quick_phrases">झटपट वाक्ये</string>
+    <string name="face_to_face">समोरासमोर</string>
+    <string name="quick_phrase_add">\"%s\" झटपट वाक्य म्हणून जतन करा</string>
+    <string name="quick_phrase_remove">वाक्य काढा…</string>
+    <string name="quick_phrase_added">जतन केले</string>
+    <string name="share_label">Gappa ने भाषांतर करा</string>
+    <string name="process_text_label">भाषांतर (Gappa)</string>
+    <string name="clip_which_language">व्हॉइस क्लिप: कोणती भाषा आहे?</string>
+    <string name="clip_marathi">मराठी</string>
+    <string name="clip_paste">पेस्ट करा</string>
+
+    <!-- common -->
+    <string name="exit">बाहेर पडा</string>
+    <string name="retry">पुन्हा प्रयत्न करा</string>
+    <string name="continue_without_tts">पुढे चला</string>
+    <string name="delete">काढून टाका</string>
+    <string name="fix">दुरुस्त करा</string>
+    <string name="title_activity_settings">सेटिंग्ज · Settings</string>
+    <string name="toast_working_background">भाषांतर करणारा अजूनही मागे चालू आहे</string>
+    <string name="toast_missing_notification_permission">हे मागे नीट चालावे म्हणून सूचना (notifications) चालू करा</string>
+    <string name="error_missing_mic_permissions">मायक्रोफोनची परवानगी नसेल तर बोललेले ओळखता येत नाही. सेटिंग्जमध्ये जाऊन परवानगी द्या.</string>
+    <string name="error_tts">आवाजात वाचून दाखवणारे इंजिन सुरू झाले नाही. आवाजाशिवाय पुढे चालायचे का?</string>
+    <string name="error_missing_tts">या फोनवर Google चे आवाज इंजिन (TTS) नाही. आवाज वापरण्यासाठी ते डाउनलोड करा.</string>
+    <string name="error_models_loading">भाषांतराच्या फाइल्स लोड करताना अडचण आली. काही फाइल्स खराब झाल्या असाव्यात. \"दुरुस्त करा\" दाबून त्या पुन्हा डाउनलोड करा.</string>
+
+    <!-- settings -->
+    <string name="preference_header_models">मॉडेल फाइल्स</string>
+    <string name="preference_title_models">मॉडेल फाइल्स</string>
+    <string name="preference_models_ok">सर्व मॉडेल्स तयार आहेत.</string>
+    <string name="preference_models_problem">लक्ष द्या: %1$s</string>
+    <string name="preference_header_culture">मराठी संभाषण</string>
+    <string name="preference_title_politeness">मराठीत समोरच्याला कसे संबोधायचे</string>
+    <!-- on a Marathi speaker's phone these two switches swap meaning (CultureStore.annotator) -->
+    <string name="preference_title_listener_woman">इंग्रजी बोलणारी व्यक्ती स्त्री आहे</string>
+    <string name="preference_description_listener_woman">इंग्रजीचे मराठी करताना त्या व्यक्तीची क्रियापदे (मी गेलो / मी गेले)</string>
+    <string name="preference_title_speaker_woman">मी स्त्री आहे</string>
+    <string name="preference_description_speaker_woman">मला उद्देशून येणाऱ्या मराठीसाठी (तू गेलास / तू गेलीस)</string>
+    <string name="preference_title_romanised">मराठी इंग्रजी अक्षरांत दाखवा</string>
+    <string name="preference_description_romanised">मराठी मोठ्याने वाचता यावे म्हणून</string>
+    <string name="preference_title_cultural_notes">सांस्कृतिक टिपा</string>
+    <string name="preference_description_cultural_notes">ठिकाणे, जेवण, सण, नाती आणि म्हणींवर छोट्या टिपा</string>
+    <string name="preference_title_round_trip">भाषांतर दुबार तपासा</string>
+    <string name="preference_description_round_trip">मागे परत भाषांतर करून अर्थ बदलला असेल तर सांगते</string>
+    <string name="preference_title_check_before">भाषांतराआधी ऐकलेले तपासा</string>
+    <string name="preference_description_check_before">ऐकलेले शब्द आधी बॉक्समध्ये दाखवते; दुरुस्त करून मग पाठवा दाबा</string>
+    <string name="preference_header_language">भाषा</string>
+    <string name="preference_header_output">आवाज</string>
+    <string name="preference_header_input">मायक्रोफोन</string>
+    <string name="preference_header_advanced">प्रगत</string>
+    <string name="preference_title_mic_sensitivity">मायक्रोफोनची संवेदनशीलता</string>
+    <string name="preference_description_mic_sensitivity">आवाज ओळखणे सुरू होण्यासाठी किती आवाज लागेल ते निवडा</string>
+    <string name="preference_title_tts">आवाजात वाचून दाखवणे (TTS)</string>
+    <string name="preference_description_tts">फोनची TTS सेटिंग्ज. मराठी आवाजासाठी तिथे मराठी आवाज डाउनलोड करा.</string>
+    <string name="preference_title_speech_timeout">बोलणे थांबल्यावर किती वेळ थांबायचे</string>
+    <string name="preference_description_speech_timeout">बोलणे थांबल्यानंतर किती वेळाने भाषांतर सुरू करायचे ते निवडा</string>
+
+    <!-- family version: My language, setup, download, WhatsApp -->
+    <string name="preference_header_my_language">🌐 माझी भाषा · My language</string>
+    <string name="preference_title_my_language">🌐 माझी भाषा · My language</string>
+    <string-array name="my_language_entries">
+        <item>English (मराठी संदेश इंग्रजीत दिसतात)</item>
+        <item>मराठी (इंग्रजी संदेश मराठीत दिसतात)</item>
+    </string-array>
+    <string name="preference_title_model_download">मॉडेल्स डाउनलोड करा</string>
+    <string name="preference_description_model_download">सर्व मॉडेल्स एकदाच Wi-Fi वर डाउनलोड होतात (सुमारे 1.6 GB)</string>
+    <string name="preference_header_whatsapp">WhatsApp संदेश आणि व्हॉइस नोट्स</string>
+    <string name="preference_title_notify_access">सूचना वाचण्याची परवानगी</string>
+    <string name="preference_description_notify_access">WhatsApp च्या सूचना वाचण्यासाठी लागते</string>
+    <string name="preference_title_notify_translate">WhatsApp सूचनांचे भाषांतर करा</string>
+    <string name="preference_description_notify_translate">दुसऱ्या भाषेतील संदेशांचे भाषांतर Claude ऑनलाइन करतो (इंटरनेट नसताना फोनवर) आणि वेगळी सूचना येते. WhatsApp मध्ये काहीही बदलले जात नाही.</string>
+    <string name="preference_title_notify_contacts">फक्त या व्यक्ती</string>
+    <string name="preference_description_notify_contacts">WhatsApp मध्ये दिसतात तशी नावे, स्वल्पविरामाने वेगळी (नावाचा भाग पुरेसा). सर्वांसाठी रिकामे ठेवा.</string>
+    <string name="preference_title_notify_groups">गट चॅट्ससुद्धा</string>
+    <string name="preference_description_notify_groups">बंद: गटातील संदेशांचे भाषांतर होत नाही (गटांमध्ये लांब फॉरवर्ड्स खूप असतात). वरच्या यादीत नाव असलेल्या गटाचे भाषांतर तरीही होते.</string>
+    <string name="notify_access_title">WhatsApp भाषांतर तुमचे संदेश कसे वापरते</string>
+    <string name="notify_access_message">हे ॲप या फोनवर WhatsApp ने दाखवलेल्या सूचना वाचते, म्हणजे तुमच्या चॅटमधले संदेश भाषांतरित करता येतात. ग्रुप चॅट वगळले जातात, Settings मध्ये नाव दिल्याशिवाय.\n\n• संदेशांचे भाषांतर Claude ऑनलाइन करतो, आणि इंटरनेट नसताना या फोनवर होते.\n• Claude साठी संदेशाचा मजकूर आणि संदर्भासाठी त्या चॅटचे शेवटचे काही संदेश भाषांतरासाठी Anthropic च्या Claude कडे पाठवले जातात. कुटुंबाचा relay ते फक्त पुढे पाठवतो, ठेवत नाही.\n• सूचनांमधले बाकी काहीही वाचले, ठेवले किंवा पाठवले जात नाही.\n\nसहमत असाल तर दाबा, मग पुढच्या स्क्रीनवर \"Gappa: WhatsApp translations\" चालू करा.\n\nAndroid ने \"restricted setting\" असे सांगितले तर: Gappa ची App info उघडा, ⋮ मेनू दाबा, \"Allow restricted settings\" निवडा, मग परत येऊन पुन्हा चालू करा.</string>
+    <string name="notify_access_open">सहमत, उघडा</string>
+    <string name="notify_access_app_info">App info</string>
+    <string name="notify_access_on">चालू: WhatsApp च्या सूचना वाचता येतात</string>
+    <string name="notify_access_off">बंद: चालू करण्यासाठी दाबा</string>
+    <string name="notify_channel">WhatsApp भाषांतरे</string>
+    <string name="notify_channel_desc">भाषांतर केलेले WhatsApp संदेश</string>
+    <string name="notify_sender_in_chat">%1$s (%2$s मध्ये)</string>
+    <string name="reply_in_english">इंग्रजीत उत्तर द्या</string>
+    <string name="reply_in_marathi">मराठीत उत्तर द्या</string>
+    <string name="reply_channel">WhatsApp उत्तरे</string>
+    <string name="reply_channel_desc">तुमचे उत्तर भाषांतर करून, पाठवण्याआधी तपासण्यासाठी</string>
+    <string name="reply_to">%1$s यांना उत्तर</string>
+    <string name="reply_translating">भाषांतर होत आहे: %1$s</string>
+    <string name="reply_failed">भाषांतर झाले नाही. ॲप उघडून पुन्हा प्रयत्न करा.</string>
+    <string name="reply_offline">फोनवर भाषांतर</string>
+    <string name="reply_you_wrote">तुम्ही लिहिले: %1$s</string>
+    <string name="check_claude_says">Claude च्या भाषांतराचा अर्थ: %1$s</string>
+    <string name="check_offline_said">ऑफलाइन भाषांतराचा अर्थ असता: %1$s</string>
+    <string name="reply_it_says">याचा अर्थ: %1$s</string>
+    <string name="reply_check_title">%1$s यांना उत्तर (तपासा, मग पाठवा)</string>
+    <string name="reply_updated">बदलले: हे Claude चे भाषांतर आहे. तपासा, मग पाठवा.</string>
+    <string name="reply_send">पाठवा</string>
+    <string name="reply_sent">%1$s यांना पाठवले</string>
+    <string name="reply_copied">उत्तर कॉपी केले</string>
+    <string name="reply_copied_tap">WhatsApp उघडण्यासाठी दाबा, मग %1$s यांच्या चॅटमध्ये पेस्ट करा.</string>
+    <string name="landing_family">बोलण्यासाठी: मराठी किंवा English दाबा, बोला, मग तेच बटण पुन्हा दाबा.\n\nलिहिण्यासाठी: खाली लिहा आणि पाठवा दाबा. मराठीचे इंग्रजी होते, इंग्रजीचे मराठी.\n\nसगळे भाषांतर याच फोनवर होते. इंटरनेट लागत नाही.\n\nWhatsApp: %1$s</string>
+    <string name="landing_whatsapp_on_mr">इंग्रजी संदेश त्यांच्या सूचनेत मराठीत दिसतात. \"मराठीत उत्तर द्या\" दाबा, उत्तर लिहा, तपासा, मग पाठवा दाबा.</string>
+    <string name="landing_whatsapp_off">बंद आहे. सेटिंग्ज › WhatsApp संदेश मध्ये चालू करा.</string>
+    <string name="setup_title">गप्पा</string>
+    <string name="setup_intro">मराठी ⇄ English भाषांतर, याच फोनवर, इंटरनेटशिवाय.</string>
+    <string name="setup_step_language">1. माझी भाषा</string>
+    <string name="setup_language_explain">ॲपच्या स्क्रीन या भाषेत दिसतील. दुसऱ्या भाषेतील संदेशांचे या भाषेत भाषांतर होईल, आणि तुमच्या उत्तरांचे दुसऱ्या भाषेत.</string>
+    <string name="setup_step_models">३. भाषांतर करणारे डाउनलोड करा</string>
+    <string name="setup_models_ready">✓ सर्व मॉडेल्स तयार आहेत.</string>
+    <string name="setup_models_needed">यासाठी एकदाच %1$s डाउनलोड करावे लागेल. Wi-Fi वापरा. फोनवर मोकळी जागा: %2$s.</string>
+    <string name="setup_no_token">या आवृत्तीत आपोआप डाउनलोड होत नाही. खाली मॉडेल पॅक फाइल निवडा.</string>
+    <string name="setup_download">Wi-Fi वर डाउनलोड करा (%1$s)</string>
+    <string name="setup_resume">डाउनलोड पुढे चालू करा (%1$s)</string>
+    <string name="setup_need_wifi">डाउनलोडसाठी Wi-Fi ला जोडा</string>
+    <string name="setup_download_mobile">त्याऐवजी मोबाइल डेटा वापरा</string>
+    <string name="setup_mobile_warning">हे मोबाइल डेटावर %1$s डाउनलोड करेल. त्याने डेटा पॅक संपू शकतो. पुढे जायचे?</string>
+    <string name="setup_mobile_yes">मोबाइल डेटा वापरा</string>
+    <string name="setup_pause">थांबवा</string>
+    <string name="setup_pick_file">मॉडेल पॅक फाइल निवडा</string>
+    <string name="setup_step_whatsapp">४. WhatsApp संदेश (हवे असल्यास)</string>
+    <string name="setup_whatsapp_explain_en">मराठी WhatsApp संदेशांची इंग्रजी सूचना येते, आणि तुम्ही इंग्रजीत उत्तर देऊ शकता. यासाठी ॲपला सूचना वाचण्याची परवानगी लागते.</string>
+    <string name="setup_whatsapp_explain_mr">इंग्रजी WhatsApp संदेशांची मराठी सूचना येते, आणि तुम्ही मराठीत उत्तर देऊ शकता. यासाठी ॲपला सूचना वाचण्याची परवानगी लागते.</string>
+    <string name="setup_whatsapp_on">WhatsApp भाषांतर चालू करा</string>
+    <string name="setup_whatsapp_done">✓ WhatsApp भाषांतर चालू आहे</string>
+    <string name="setup_start">सुरू करा</string>
+    <string name="setup_skip">आत्ता ॲप उघडा (सेटअप नंतर पूर्ण करा)</string>
+    <string name="download_title">भाषांतर करणारे डाउनलोड</string>
+    <string name="download_channel">मॉडेल डाउनलोड</string>
+    <string name="download_starting">डाउनलोड सुरू होत आहे…</string>
+    <string name="download_progress">%2$s पैकी %1$s</string>
+    <string name="download_waiting_wifi">Wi-Fi ची वाट पाहत आहे…</string>
+    <string name="download_waiting_net">इंटरनेटची वाट पाहत आहे…</string>
+    <string name="download_cant_reach">या नेटवर्कवरून डाउनलोड सर्व्हरपर्यंत पोहोचता येत नाही. प्रयत्न चालू आहे… असेच अडकले तर दुसरे Wi-Fi किंवा नेटवर्क वापरून पाहा, किंवा खालून मॉडेल पॅक फाइल निवडा.</string>
+    <string name="landing_downloading">भाषांतर मॉडेल अजून डाउनलोड होत आहे (%1$s). गप्पा चॅट आणि Claude भाषांतर आताच चालतात; डाउनलोड झाल्यावर ऑफलाइन भाषांतर आणि माइक आपोआप सुरू होतील.</string>
+    <string name="download_retrying">कनेक्शन तुटले. पुन्हा प्रयत्न करत आहे…</string>
+    <string name="download_paused">थांबवले. इथूनच पुढे चालू करण्यासाठी \"पुढे चालू करा\" दाबा.</string>
+    <string name="download_checking">डाउनलोड तपासत आहे…</string>
+    <string name="download_unpacking">मॉडेल्स बसवत आहे…</string>
+    <string name="download_done">✓ भाषांतर करणारे तयार आहे.</string>
+    <string name="download_damaged">डाउनलोड खराब झाले होते, ते काढून टाकले आहे. कृपया पुन्हा डाउनलोड करा.</string>
+    <string name="download_incomplete">काही मॉडेल्स तयार नाहीत: %1$s</string>
+    <string name="download_no_space">पुरेशी जागा नाही. डाउनलोडला %1$s मोकळी जागा लागते; फोनवर %2$s आहे. काही फोटो किंवा व्हिडिओ काढून पुन्हा प्रयत्न करा.</string>
+    <string name="download_failed">डाउनलोड झाले नाही: %1$s</string>
+    <!-- mr57: privacy choices -->
+    <string name="setup_step_privacy">५. तुमची निवड</string>
+    <string name="setup_privacy_explain">तुम्ही चालू करेपर्यंत सर्व बंद आहे. नंतर सेटिंग्ज › गोपनीयता मध्ये कधीही बदला.</string>
+    <string name="privacy_logs">ॲपची तांत्रिक माहिती पाठवा (वेळ, चुका, मेमरी; संदेशांचा मजकूर नाही), रोज एकदा Wi-Fi वर</string>
+    <string name="pf_share_chat_training">माझे गप्पा चॅट संदेशही</string>
+    <string name="privacy_chat_training">तुम्ही पाठवलेले चॅट संदेश (आणि त्यांची भाषांतरे) सुद्धा जोड्या म्हणून जातात. इतरांनी तुम्हाला पाठवलेले संदेश कधीच नाहीत.</string>
+    <string name="privacy_training">ऑफलाइन भाषांतर सुधारायला मदत करा: भाषांतराच्या जोड्याही पाठवा (ॲपचे आणि Claude चे भाषांतर), तुम्हाला आलेल्या WhatsApp संदेशांसह</string>
+    <string name="privacy_history">माझ्या भाषांतरांचा इतिहास या फोनवर ठेवा (कधीही पाठवला जात नाही)</string>
+    <!-- mr58: Claude access requests -->
+    <string name="setup_step_claude">२. ॲडमिनकडे परवानगी मागा</string>
+    <string name="access_explain_own">तुमची स्वतःची Claude API key पेस्ट करा (ती sk-ant- ने सुरू होते; platform.claude.com वर API keys मध्ये बनवा). ती या फोनवर सुरक्षित ठेवली जाते आणि फक्त Anthropic कडे जाते. की नसेल तर गप्पा ऑफलाइन भाषांतर करते.</string>
+    <string name="access_bad_key">ही Claude API key वाटत नाही. ती sk-ant- ने सुरू होते.</string>
+    <string name="access_title">Claude वापर</string>
+    <string name="access_explain">Claude शिवाय ॲप ऑफलाइन भाषांतर करते. ॲडमिनकडे परवानगी मागा: तुमचे नाव लिहा आणि पाठवा. ॲडमिनने मंजूर केल्यावर Claude आपोआप चालू होते. किंवा तुमची स्वतःची Claude API की टाका.</string>
+    <string name="access_pending">तुमची विनंती ॲडमिनकडे प्रलंबित आहे.</string>
+    <string name="access_denied">तुमची मागील विनंती मंजूर झाली नाही.</string>
+    <string name="access_name">तुमचे नाव</string>
+    <string name="access_note">ॲडमिनसाठी टीप (ऐच्छिक)</string>
+    <string name="access_own_key">किंवा तुमची स्वतःची Claude API की (sk-ant-…)</string>
+    <string name="access_send">पाठवा</string>
+    <string name="access_own_saved">तुमची की जतन झाली. Claude चालू आहे आणि थेट Anthropic कडे जाते.</string>
+    <string name="access_button">Claude परवानगी मागा / माझी की वापरा</string>
+    <!-- mr61: app updates -->
+    <string name="update_pref_title">अ‍ॅप अपडेट तपासा</string>
+    <string name="update_checking">Wi-Fi वर अ‍ॅप अपडेट तपासले जाईल.</string>
+    <string name="update_none">अ‍ॅप अद्ययावत आहे (%1$s).</string>
+    <string name="update_failed">अ‍ॅप अपडेट तपासता आले नाही; पुन्हा प्रयत्न केला जाईल.</string>
+    <string name="update_ready">नवीन आवृत्ती %1$s तयार आहे. इन्स्टॉल करण्यासाठी टॅप करा (मॉडेल्स आणि सेटिंग्ज राहतात).</string>
+    <string name="update_ready_title">अ‍ॅप अपडेट तयार</string>
+    <string name="update_channel">अ‍ॅप अपडेट्स</string>
+    <!-- mr61: family code from the clipboard -->
+    <string name="clip_code_title">हा कुटुंब कोड वापरायचा?</string>
+    <string name="clip_code_message">तुम्ही कुटुंब कोड कॉपी केला आहे. अवघड संदेशांसाठी Claude भाषांतर सुरू करण्यासाठी तो वापरायचा?</string>
+    <string name="clip_code_yes">वापरा</string>
+    <string name="clip_code_no">आत्ता नाही</string>
+    <string name="clip_code_saved">कुटुंब कोड जतन झाला. Claude मोड सुरू आहे.</string>
+    <string name="privacy_voice">आवाज ओळख सुधारायला माझा आवाज पाठवा: ॲपच्या माइकमध्ये मी जे बोलतो त्याचे छोटे रेकॉर्डिंग, ॲपने काय ऐकले त्यासह. फक्त माझा आवाज, इतरांचे व्हॉइस मेसेज कधीच नाही. फक्त Wi-Fi वर, रोज जास्तीत जास्त सुमारे 20 MB. जवळ बोलणाऱ्या इतरांना चालत असेल तरच चालू करा.</string>
+    <string name="notify_access_decline">नको</string>
+
+    <!-- mr88 (setup/UI plan U1): Marathi on every screen -->
+    <string name="forward">पुढे</string>
+    <string name="select_tts">आवाज निवडा</string>
+    <string name="notification_channel_name">पार्श्वभूमीत चालू असल्याची सूचना</string>
+    <string name="toast_download_completed">डाउनलोड पूर्ण झाले</string>
+    <string name="toast_download_error">डाउनलोडमध्ये अडचण आली. पुन्हा प्रयत्न करायला ॲप उघडा.</string>
+    <string name="dialog_confirm_delete">रद्द करायचे आहे?</string>
+    <string name="dialog_confirm_exit">बाहेर पडायचे आहे?</string>
+    <string name="hint_user_name">नाव</string>
+    <string name="error_tts_toast">बोलण्याचा आवाज (TTS) उपलब्ध नाही</string>
+    <string name="error_internet_lack_loading">सुरू करायला इंटरनेट हवे. कनेक्शन तपासा.</string>
+    <string name="error_internet_lack_accessing">हे करायला इंटरनेट हवे. कनेक्शन तपासा.</string>
+    <string name="error_internet_lack_services">भाषांतर झाले नाही. इंटरनेट तपासा.</string>
+    <string name="error_internet_lack_loading_languages">भाषा दाखवायला इंटरनेट हवे. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.</string>
+    <string name="error_wait_initialization">थोडे थांबा, ॲप तयार होत आहे</string>
+    <string name="error_wait_download_end">डाउनलोड पूर्ण होईपर्यंत थांबा</string>
+    <string name="error_age_unchecked">ॲप वापरायला तुमचे वय किमान 14 वर्षे हवे</string>
+    <string name="error_privacy_unchecked">ॲप वापरायला गोपनीयता धोरण वाचलेले असावे</string>
+    <string name="error_download">डाउनलोडमध्ये अडचण. इंटरनेट चालू आहे का ते पाहा आणि पुन्हा प्रयत्न करा:</string>
+    <string name="error_transfer">डाउनलोड केलेली फाइल फोनमध्ये हलवता आली नाही. SD कार्ड काढले नाही ना ते पाहा.</string>
+    <string name="error_ram">या फोनमध्ये 6 GB पेक्षा कमी RAM आहे. ॲप चालवून पाहू शकता, पण ते बंद पडण्याची शक्यता आहे.</string>
+    <string name="error_storage">फोनमध्ये जागा कमी आहे, डाउनलोड अपूर्ण राहू शकते</string>
+    <string name="title_fragment_notice">सूचना</string>
+    <string name="title_fragment_user_data">तुमची माहिती</string>
+    <string name="title_fragment_download">मॉडेल डाउनलोड</string>
+    <string name="age_check_box">माझे वय किमान 14 वर्षे आहे</string>
+    <string name="description_walkie_talkie">एकाच फोनवर मराठी आणि इंग्रजी. ऑफलाइन मॉडेल नेहमी चालतात; नेटवर्क असेल तेव्हा कठीण वाक्यांसाठी Claude मदत करतो.\n\nबोलण्यासाठी: मराठी किंवा English दाबा, बोला, मग पुन्हा दाबा.\n\nलिहिण्यासाठी: खालच्या चौकटीत लिहा आणि पाठवा दाबा. मराठी लिपी इंग्रजीत जाते, बाकी सर्व मराठीत.</string>
+    <string name="description_tts">बोलण्यासाठी ॲप फोनचा आवाज (TTS) वापरते. Google चा आवाज चांगला चालतो, पण तुम्ही दुसरा निवडू शकता. निवडायला खालचे बटण दाबा.</string>
+    <string name="description_download">%1$s डाउनलोड होत आहे</string>
+    <string name="description_transfer">%1$s फोनमध्ये हलवत आहे</string>
+    <string name="description_integrity_check">%1$s तपासत आहे</string>
+    <string name="preference_title_keep_clips">शेअर केलेल्या व्हॉइस क्लिप Downloads मध्ये ठेवा</string>
+    <string name="preference_description_keep_clips">शेअर केलेली प्रत्येक व्हॉइस क्लिप Downloads मध्ये कॉपी करते, नंतर आवाज ओळख तपासण्यासाठी</string>
+    <string name="preference_title_show_original_transcription">भाषांतरासोबत मूळ शब्दही दाखवा</string>
+    <string name="preference_description_show_original_transcription_msg_preference">संदेशाच्या भाषांतरासोबत ऐकलेले मूळ शब्द दाखवते.</string>
+    <string name="preference_title_prev_voice_duration">बोलण्याआधीचे रेकॉर्डिंग</string>
+    <string name="preference_description_prev_voice_duration">बोलायला सुरुवात करण्याआधीचा किती भाग आवाज ओळखीत घ्यायचा ते निवडा</string>
+    <string name="clip_english">English</string>
+    <!-- mr88: Settings strings (were literals in preferences.xml) -->
+    <string name="pf_model_update">मॉडेल अपडेट तपासा</string>
+    <string name="pf_claude_header">Claude मोड</string>
+    <string name="pf_claude_on">Claude वापरा</string>
+    <string name="pf_claude_on_desc">गप्पा, WhatsApp संदेश, उत्तरे आणि भाषांतर Claude कडे जाते. नेटवर्क नसेल तेव्हा फोनचा स्वतःचा अनुवादक काम करतो. कुटुंब कोड किंवा की लागते.</string>
+    <string name="pf_claude_key">Claude की किंवा कुटुंब कोड</string>
+    <string name="pf_claude_key_desc">platform.claude.com वरची की, किंवा ॲडमिनकडून मिळालेला कुटुंब कोड (rtf- ने सुरू होणारा) पेस्ट करा. तो या फोनवर सुरक्षित (एन्क्रिप्ट) ठेवला जातो. की फक्त Anthropic कडे जाते; कुटुंब कोड फक्त कुटुंबाच्या relay कडे. काढून टाकायला clear लिहा.</string>
+    <string name="pf_relay">कुटुंब relay पत्ता</string>
+    <string name="pf_relay_desc">फक्त कुटुंब कोडसाठी (rtf-…). रिकामे ठेवल्यास या आवृत्तीतला पत्ता वापरला जातो.</string>
+    <string name="pf_claude_model">Claude मॉडेल</string>
+    <string name="pf_claude_route">कोणती वाक्ये Claude कडे जातात</string>
+    <string name="pf_route_mr">"फक्त मोठे संदेश": मराठी → इंग्रजी, इतक्या शब्दांपेक्षा मोठे वाक्य Claude कडे जाते</string>
+    <string name="pf_route_en">"फक्त मोठे संदेश": इंग्रजी → मराठी, इतक्या शब्दांपेक्षा मोठे वाक्य Claude कडे जाते</string>
+    <string name="pf_route_rt">परत-भाषांतर गुण यापेक्षा कमी: Claude</string>
+    <string name="pf_route_rt_desc">ऑफलाइन भाषांतर परत भाषांतरित करून मूळ वाक्याशी तुलना केली जाते (0-100). यापेक्षा कमी म्हणजे कठीण. जास्त आकडा = जास्त वाक्ये Claude कडे.</string>
+    <string name="pf_rules">भाषांतराचे नियम</string>
+    <string name="pf_rules_desc">Claude नेहमी पाळेल अशा सूचना, एका ओळीत एक.</string>
+    <string name="pf_quick">झटपट भाषांतराची सूचना</string>
+    <string name="pf_quick_desc">ॲपच्या सूचनेवर 🎤 English आणि 🎤 मराठी बटणे: दाबा, बोला, Done दाबा.</string>
+    <string name="pf_privacy">गोपनीयता आणि लॉग</string>
+    <string name="pf_more_header">अधिक</string>
+    <string name="pf_show_advanced">प्रगत सेटिंग्ज दाखवा</string>
+    <string name="pf_show_advanced_desc">Claude मार्ग, मॉडेल फाइल्स, बोलण्याची वेळ आणि क्वचित लागणाऱ्या इतर सेटिंग्ज</string>
+    <string name="pf_share_logs">ॲपची तांत्रिक माहिती पाठवा</string>
+    <string name="pf_share_training">ऑफलाइन भाषांतर सुधारायला मदत करा</string>
+    <string name="pf_share_voice">आवाज ओळख सुधारायला माझा आवाज द्या</string>
+    <string name="pf_keep_history">भाषांतरांचा इतिहास ठेवा</string>
+    <string name="pf_send_logs">आत्ता लॉग पाठवा</string>
+    <string name="pf_send_logs_desc">काय पाठवले जाईल ते दाखवते आणि सर्व किंवा फक्त तांत्रिक माहिती (संदेशाचा मजकूर नाही) निवडू देते</string>
+    <string name="notify_listener_label">गप्पा: WhatsApp भाषांतरे</string>
+    <string name="pf_logs_repo">लॉग कुठे जातात (GitHub owner/name)</string>
+    <string name="pf_logs_token">लॉगसाठी GitHub टोकन</string>
+    <string name="preference_title_save_transcript">भाषांतरांची नोंद ठेवा</string>
+    <string name="preference_description_save_transcript">प्रत्येक भाषांतर, मूळ शब्दांसह, ॲपमधील खाजगी लॉग फाइलमध्ये लिहिले जाते. ते लगेच लिहिले जाते, त्यामुळे ॲप बंद पडले तरी राहते. \"लॉग पाठवा\" ते तुमच्या खाजगी लॉग जागेत पाठवते आणि मग फोनमधून काढून टाकते.</string>
+    <string name="pf_logs_token_desc">फक्त लॉगसाठीचे fine-grained टोकन (Contents: Read and write). काढायला clear लिहा.</string>
+    <string-array name="claude_model_names">
+        <item>Opus 5.5 (सर्वोत्तम, सर्वात महाग)</item>
+        <item>Sonnet 5.5 (साधारण निम्मी किंमत)</item>
+        <item>Haiku 5.5 (सर्वात स्वस्त)</item>
+    </string-array>
+    <string-array name="claude_route_names">
+        <item>सर्व काही Claude (Claude उपलब्ध नसेल तेव्हा ऑफलाइन)</item>
+        <item>फक्त मोठ्या किंवा कठीण संदेशांसाठी Claude</item>
+        <item>नेहमी Claude (ऑफलाइन पर्याय नाही)</item>
+        <item>फक्त ऑफलाइन</item>
+    </string-array>
+    <string-array name="politeness_entries">
+        <item>आदराने (तुम्ही) – मोठी माणसे, बहुतेक प्रौढ</item>
+        <item>जवळीक (तू) – मुले, जवळचे मित्र</item>
+        <item>औपचारिक (आपण) – अगदी औपचारिक</item>
+        <item>भाषांतर जसे लिहील तसे</item>
+    </string-array>
+    <string name="setup_access_first">हे आधी करा: ॲडमिनने हा फोन मंजूर केल्यावरच भाषांतर करणारे डाउनलोड होते. मंजुरीनंतर अवघड संदेशांसाठी Claude पण सुरू होतो. तुमची स्वतःची Claude की असेल तर याच बटणाने पेस्ट करा.</string>
+    <string name="setup_waiting_approval">ॲडमिन हा फोन मंजूर करेपर्यंत थांबा. मंजुरीनंतर भाषांतर करणारे आपोआप डाउनलोड होईल (Wi-Fi वर). तोपर्यंत ॲप उघडू शकता.</string>
+    <string name="download_needs_approval">हा फोन अजून मंजूर नाही. ॲडमिनकडे परवानगी मागा (पायरी २); मंजुरीनंतर डाउनलोड आपोआप सुरू होईल.</string>
+    <string name="access_channel">परवानगी</string>
+    <string name="access_approved_title">परवानगी मिळाली</string>
+    <string name="access_approved_text">भाषांतर करणारे डाउनलोड करायला दाबा (Wi-Fi वर).</string>
+    <string name="access_approved_setup_text">गप्पा सेटअप पूर्ण करायला दाबा.</string>
+    <string name="landing_no_models">भाषांतर करणारे अजून डाउनलोड झालेले नाही: Settings > मॉडेल्स डाउनलोड करा (Wi-Fi).</string>
+    <!-- mr91 -->
+    <string name="recheck_channel">ऑफलाइन भाषांतरांची तपासणी</string>
+    <string name="recheck_changed_one">1 ऑफलाइन भाषांतराचा अर्थ वेगळा निघाला</string>
+    <string name="recheck_changed_many">%1$d ऑफलाइन भाषांतरांचा अर्थ वेगळा निघाला</string>
+    <string name="recheck_changed_text">नेटवर्क परत आल्यावर Claude ने तपासले. इतिहासात पाहण्यासाठी दाबा.</string>
+    <string name="recheck_tag_changed">⚠ अर्थ बदलला</string>
+    <string name="recheck_tag_same">✓ Claude ने तपासले, अर्थ तोच</string>
+    <string name="tab_translate">भाषांतर</string>
+    <string name="clear_screen">स्क्रीन रिकामी करा</string>
+    <!-- mr112 settings -->
+    <string name="pf_text_size">अक्षरांचा आकार</string>
+    <string-array name="text_size_entries"><item>सामान्य</item><item>मोठा</item><item>खूप मोठा</item></string-array>
+    <string name="pf_translation_header">भाषांतर</string>
+    <string name="pf_check_send">पाठवण्याआधी तपासा (शिफारस)</string>
+    <string name="pf_check_send_desc">चॅट संदेश जाण्याआधी, समोरची व्यक्ती काय वाचेल आणि त्याचा साधारण अर्थ काय ते पाहा.</string>
+    <string name="pf_both">प्रत्येक संदेशात दोन्ही भाषा दाखवा</string>
+    <string name="pf_both_desc">चॅट संदेशात भाषांतराखाली मूळ संदेश नेहमी दिसतो.</string>
+    <string name="pf_offline_only">फक्त ऑफलाइन भाषांतर</string>
+    <string name="pf_offline_only_desc">बंद: संदेशांचे भाषांतर Claude ऑनलाइन करतो, आणि इंटरनेट नसताना या फोनवर होते. चालू: भाषांतरासाठी काहीही पाठवले जात नाही, आणि भाषांतर कमी अचूक असते.</string>
+    <string name="pf_run_setup_again">सेटअप पुन्हा करा</string>
+    <string name="pf_run_setup_again_summary">सुरुवातीपासून सर्व सेटअप स्क्रीन. तुमच्या गप्पा, कुटुंब कोड आणि अनुवादक फाइल्स तशाच राहतात.</string>
+</resources>

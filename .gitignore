@@ -1,0 +1,36 @@
+*.iml
+.gradle
+/local.properties
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+app/.cxx
+app/release
+
+# Model folders (they come from the model pack, never from git)
+app/src/main/assets/indic_mr/
+
+# mr12: IndicTrans2 Marathi-to-English model (about 230 MB), unpacked from the model pack zip
+app/src/main/assets/indictrans2/
+app/src/main/assets/indictrans2_en_mr/
+
+# mr17: 600M Marathi speech model and punctuation model, unpacked from the mr17 model pack
+app/src/main/assets/indic_mr600/
+app/src/main/assets/punct_mr/
+app/src/main/assets/parakeet_en/
+app/src/main/assets/culture/family.tsv
+
+# Firebase config for push (your own project; never committed)
+app/google-services.json
+
+# Never commit secrets
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+keystore.properties
+# Private adaptation data (see docs/adapting.md)
+**/family.tsv
+**/*-PRIVATE*
