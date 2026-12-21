@@ -251,6 +251,9 @@ public class WalkieTalkieFragment extends VoiceTranslationFragment {
         t.setMinHeight(nie.translator.rtranslator.tools.Ui.dp(c, 72));
         t.setPadding(nie.translator.rtranslator.tools.Ui.dp(c, 16), nie.translator.rtranslator.tools.Ui.dp(c, 10), nie.translator.rtranslator.tools.Ui.dp(c, 12), nie.translator.rtranslator.tools.Ui.dp(c, 10));
         t.setCompoundDrawablePadding(nie.translator.rtranslator.tools.Ui.dp(c, 10));
+        // mr122 (large text split a word over two lines): one line, the text shrinks to fit instead of breaking a word
+        t.setMaxLines(1);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, 12, 20, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         t.setClickable(true);
         t.setFocusable(true);
         t.setOnClickListener(v -> micTap(left));

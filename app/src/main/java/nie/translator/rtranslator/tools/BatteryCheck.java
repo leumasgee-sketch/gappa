@@ -156,6 +156,31 @@ public final class BatteryCheck {
                 : "This phone stops Gappa in the background, so messages and calls won't arrive on time.";
     }
 
+    /** Pure: realme / OPPO (realme UI, ColorOS) call it "Battery usage > Allow background activity", not "Unrestricted". */
+    public static boolean colorOs(String maker) {
+        String m = maker == null ? "" : maker.toLowerCase(java.util.Locale.ROOT);
+        return m.contains("realme") || m.contains("oppo");
+    }
+
+    /**
+     * 12-21 (a realme RMX3627 tester couldn't find the battery setting from the generic steps): steps in this
+     * phone's own words. Pure, for tests.
+     */
+    public static String steps(String maker, boolean marathi, boolean numbered) {
+        if (colorOs(maker)) {
+            return numbered
+                    ? (marathi ? "1. खालचे बटण दाबा.\n2. \"Battery usage\" (बॅटरी वापर) दाबा.\n3. \"Allow background activity\" चालू करा. \"Allow auto launch\" असेल तर तेही चालू करा.\n4. इथे परत या. \"Clear data\" / \"Clear storage\" दाबू नका."
+                               : "1. Tap the button below.\n2. Tap \"Battery usage\".\n3. Switch on \"Allow background activity\". If you see \"Allow auto launch\", switch that on too.\n4. Come back here. Don't tap \"Clear data\" or \"Clear storage\".")
+                    : (marathi ? "मग \"Battery usage\" (बॅटरी वापर) दाबा आणि \"Allow background activity\" चालू करा. \"Clear data\" दाबू नका."
+                               : "Then tap \"Battery usage\" and switch on \"Allow background activity\". Don't tap \"Clear data\".");
+        }
+        return numbered
+                ? (marathi ? "1. खालचे बटण दाबा.\n2. \"Battery\" (बॅटरी) दाबा.\n3. \"Unrestricted\" (किंवा \"No restrictions\" / \"Don't optimise\") निवडा.\n4. इथे परत या."
+                           : "1. Tap the button below.\n2. Tap \"Battery\" (or \"App battery usage\").\n3. Choose \"Unrestricted\" (or \"No restrictions\" / \"Don't optimise\").\n4. Come back here.")
+                : (marathi ? "मग \"Battery\" (बॅटरी) दाबा आणि \"Unrestricted\" निवडा. Redmi / Xiaomi / Poco: \"Autostart\" पण चालू करा."
+                           : "Then tap \"Battery\" (or \"App battery usage\") and choose \"Unrestricted\". Redmi / Xiaomi / Poco: also switch on \"Autostart\".");
+    }
+
     /** The lock card: Fix (opens the exact setting) and a small "Use anyway" (asks once more). */
     public static View lockCard(Activity a, Runnable unlocked) {
         LinearLayout box = Ui.column(a);
@@ -170,8 +195,7 @@ public final class BatteryCheck {
         fix.setOnClickListener(v -> ask(a));
         box.addView(fix, Ui.wide());
         if ("restricted".equals(problem(a)) || "optimized".equals(problem(a))) {
-            TextView how = Ui.text(a, MyLanguage.pick(a, "Then tap \"Battery\" (or \"App battery usage\") and choose \"Unrestricted\". Redmi / Xiaomi / Poco: also switch on \"Autostart\".",
-                    "मग \"Battery\" (बॅटरी) दाबा आणि \"Unrestricted\" निवडा. Redmi / Xiaomi / Poco: \"Autostart\" पण चालू करा."), Ui.SMALL, Ui.MUTED, false);
+            TextView how = Ui.text(a, steps(android.os.Build.MANUFACTURER, mr, false), Ui.SMALL, Ui.MUTED, false);
             how.setPadding(0, Ui.dp(a, 10), 0, 0);
             box.addView(how);
         }

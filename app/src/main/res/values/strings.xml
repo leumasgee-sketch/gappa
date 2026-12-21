@@ -423,7 +423,7 @@
     <string-array name="text_size_entries"><item>Normal</item><item>Large</item><item>Extra large</item></string-array>
     <string-array name="text_size_values" translatable="false"><item>normal</item><item>large</item><item>xlarge</item></string-array>
     <string name="pf_translation_header">Translation</string>
-    <string name="pf_check_send">Check before sending (recommended)</string>
+    <string name="pf_check_send">Check before sending</string>
     <string name="pf_check_send_desc">Before a chat message goes, see what the other person will read and what it roughly means.</string>
     <string name="pf_both">Show both languages in every message</string>
     <string name="pf_both_desc">Chat messages always show the original under the translation.</string>

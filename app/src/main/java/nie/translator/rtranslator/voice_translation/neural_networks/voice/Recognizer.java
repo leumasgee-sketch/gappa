@@ -396,6 +396,18 @@ public class Recognizer extends NeuralNetworkApi {
         idleHandler.postDelayed(idleCheck, idleTimeout());
     }
 
+    /**
+     * mr122 (Fire tablet 2 kill 12-21): low-memory call, speaker changed language: on the worker, close the other
+     * language's model FIRST, then load this one. Two steps on one queue, so the two models are never loaded together.
+     */
+    public void switchTo(final String languageCode) {
+        touch();
+        keepOnly(languageCode);
+        worker.execute(() -> {
+            if ("mr".equals(languageCode)) ensureMarathi(); else ensureEnglish();
+        });
+    }
+
     /** mr120 (low-memory call): closes the other language's speech model, on the worker. */
     public void keepOnly(final String languageCode) {
         worker.execute(() -> {

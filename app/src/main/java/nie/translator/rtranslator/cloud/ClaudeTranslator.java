@@ -86,6 +86,18 @@ public final class ClaudeTranslator {
             + "source_clean: the input with dictation or typing errors fixed, or empty when nothing needed fixing. "
             + "No flags, direction, romanized or notes fields, and no text outside the JSON. "   // mr91: flags dropped (owner 12-13)
             + "If part of the message is unclear, put [unclear] in the translation at that spot.";
+    /**
+     * mr122 (owner request: Claude notes back in the Translate screen, regular and face to face; messages stay
+     * translation-only for cost). Translate screen only.
+     */
+    static final String NOTES_OUTPUT = "Output for this app (this replaces the Output format above): return only compact JSON on one line, "
+            + "{\"translation\": \"...\", \"source_clean\": \"\", \"notes\": []}. "
+            + "source_clean: the input with dictation or typing errors fixed, or empty when nothing needed fixing. "
+            + "notes: at most 2 short notes (one sentence each) for the reader, written in NOTES_LANGUAGE: cultural context, tone or "
+            + "politeness, a word that could be misread, or a correction of what was probably meant. Empty [] when nothing is worth noting; "
+            + "never restate the translation. No flags, direction or romanized fields, and no text outside the JSON. "
+            + "If part of the message is unclear, put [unclear] in the translation at that spot.";
+
     /** mr60: placeholder the family relay replaces with the shared ruleset it holds. */
     static final String RELAY_RULESET = "{{RULESET}}";
     private static final String PREF_RS_TEXT = "claudeRulesetText", PREF_RS_VERSION = "claudeRulesetVersion", PREF_RS_TIME = "claudeRulesetTime";
@@ -293,6 +305,11 @@ public final class ClaudeTranslator {
     }
 
     public static Result translate(Context context, String text, boolean toEnglish, List<String> earlier, String sender, String chat) {
+        return translate(context, text, toEnglish, earlier, sender, chat, false);
+    }
+
+    /** mr122: withNotes = Translate screen (and face to face): Claude adds short notes in the phone owner's language. */
+    public static Result translate(Context context, String text, boolean toEnglish, List<String> earlier, String sender, String chat, boolean withNotes) {
         if (text == null || text.trim().isEmpty() || !enabled(context) || !online(context)) return null;
         if ("offline".equals(Router.route(context))) return null;   // mr112 (review): offline only holds at the request itself
         AnthropicClient c = client(context);
@@ -316,7 +333,9 @@ public final class ClaudeTranslator {
                     .cacheControl(com.anthropic.models.beta.messages.BetaCacheControlEphemeral.builder().build()).build());
             String rules = rules(context);
             if (!rules.isEmpty()) sys.add(com.anthropic.models.beta.messages.BetaTextBlockParam.builder().text(rules).build());
-            sys.add(com.anthropic.models.beta.messages.BetaTextBlockParam.builder().text(SHORT_OUTPUT).build());   // mr74
+            sys.add(com.anthropic.models.beta.messages.BetaTextBlockParam.builder().text(withNotes
+                    ? NOTES_OUTPUT.replace("NOTES_LANGUAGE", nie.translator.rtranslator.family.MyLanguage.isMarathi(context) ? "Marathi (Devanagari)" : "English")
+                    : SHORT_OUTPUT).build());   // mr74, mr122
             MessageCreateParams.Builder p = MessageCreateParams.builder()
                     .model(model)
                     .maxTokens(4000L)   // mr85: mr83's tight ceiling cut Claude off mid-answer (fell back to offline)

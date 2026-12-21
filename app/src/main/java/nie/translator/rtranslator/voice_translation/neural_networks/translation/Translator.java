@@ -114,39 +114,88 @@ public class Translator extends NeuralNetworkApi {
         String embedAndLmHeadPath = global.getFilesDir().getPath() + "/NLLB_embed_and_lm_head.onnx";
         String cacheInitializerPath = global.getFilesDir().getPath() + "/NLLB_cache_initializer.onnx";
 
+        this.encoderPath = encoderPath;
+        this.decoderPath = decoderPath;
+        this.vocabPath = null;   // public build: no NLLB tokenizer
+        this.embedAndLmHeadPath = embedAndLmHeadPath;
+        this.cacheInitializerPath = cacheInitializerPath;
+
         final Thread t = new Thread("textTranslation") {
             public void run() {
                 onnxEnv = OrtEnvironment.getEnvironment();
-
-                try {
-                    // IndicTrans2 in both directions (about 230 MB + 265 MB on disk), from the model pack.
-                    long itStart = android.os.SystemClock.elapsedRealtime();
-                    indicTrans = IndicTransTranslator.create(global, onnxEnv, IndicTransTranslator.Direction.MR_EN);
-                    new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").engine(indicTrans != null ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.MR_EN) : "NLLB")
-                            .workMs(android.os.SystemClock.elapsedRealtime() - itStart).note("mr>en").log();
-                    itStart = android.os.SystemClock.elapsedRealtime();
-                    indicTransEnMr = IndicTransTranslator.create(global, onnxEnv, IndicTransTranslator.Direction.EN_MR);
-                    new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").engine(indicTransEnMr != null ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.EN_MR) : "NLLB")
-                            .workMs(android.os.SystemClock.elapsedRealtime() - itStart).note("en>mr").log();
-
-                    if (indicTrans == null || indicTransEnMr == null) {
-                        // Public build: no NLLB fallback. The old NLLB tokenizer (CC BY-NC 4.0) is not
-                        // shipped, so both IndicTrans2 folders must come from the model pack.
-                        // Settings > Model files shows which folder is missing and how to re-import it.
-                        throw new OrtException("IndicTrans2 missing for one direction: re-import the model pack (Settings > Model files)");
-                    }
-
-                    //mainHandler.post(() -> initListener.onInitializationFinished());
+                // mr122 (owner 12-21: messages need signal anyway, so with Claude on they never use the phone's
+                // translator; a 3 GB realme test phone went from about 415 to 704 MB when it loaded at start): with Claude on,
+                // the models load only when something needs them (the Translate screen preloads, a Claude failure loads).
+                if (deferLoad(global)) {
+                    new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").note("deferred: Claude on").log();
                     initListener.onInitializationFinished();
-
+                    return;
+                }
+                try {
+                    loadModels();
+                    initListener.onInitializationFinished();
                 } catch (OrtException e) {
                     e.printStackTrace();
                     mainHandler.post(() -> initListener.onError(new int[]{ErrorCodes.ERROR_LOADING_MODEL},0));
                 }
-
             }
         };
         t.start();
+    }
+
+    private final String encoderPath, decoderPath, vocabPath, embedAndLmHeadPath, cacheInitializerPath;
+    private final Object loadLock = new Object();
+    private volatile boolean modelsLoaded = false;
+    private volatile boolean released = false;
+
+    /** mr122: Claude on and not "Offline only": the models wait until something needs them. */
+    static boolean deferLoad(Global global) {
+        try {
+            return nie.translator.rtranslator.cloud.ClaudeTranslator.enabled(global)
+                    && !"offline".equals(nie.translator.rtranslator.cloud.Router.route(global));
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** mr122: loads the models now if they were deferred (blocking; never call on the main thread). */
+    public void ensureLoaded() {
+        if (modelsLoaded || released) return;
+        try {
+            loadModels();
+        } catch (Throwable e) {
+            new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").note("late load failed: " + e.getClass().getSimpleName()).log();
+        }
+    }
+
+    /** mr122: starts loading in the background (Translate screen opened), queued ahead of any translation. */
+    public void preload() {
+        if (modelsLoaded || released) return;
+        textWorker.execute(this::ensureLoaded);
+    }
+
+    private void loadModels() throws OrtException {
+        synchronized (loadLock) {
+            if (modelsLoaded || released) return;
+            if (onnxEnv == null) onnxEnv = OrtEnvironment.getEnvironment();
+            // IndicTrans2 in both directions (about 230 MB + 265 MB on disk), from the model pack.
+            long itStart = android.os.SystemClock.elapsedRealtime();
+            indicTrans = IndicTransTranslator.create(global, onnxEnv, IndicTransTranslator.Direction.MR_EN);
+            new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").engine(indicTrans != null ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.MR_EN) : "NLLB")
+                    .workMs(android.os.SystemClock.elapsedRealtime() - itStart).note("mr>en").log();
+            itStart = android.os.SystemClock.elapsedRealtime();
+            indicTransEnMr = IndicTransTranslator.create(global, onnxEnv, IndicTransTranslator.Direction.EN_MR);
+            new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").engine(indicTransEnMr != null ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.EN_MR) : "NLLB")
+                    .workMs(android.os.SystemClock.elapsedRealtime() - itStart).note("en>mr").log();
+
+            if (indicTrans == null || indicTransEnMr == null) {
+                // Public build: no NLLB fallback. The old NLLB tokenizer (CC BY-NC 4.0) is not
+                // shipped, so both IndicTrans2 folders must come from the model pack.
+                // Settings > Model files shows which folder is missing and how to re-import it.
+                throw new OrtException("IndicTrans2 missing for one direction: re-import the model pack (Settings > Model files)");
+            }
+            modelsLoaded = true;
+        }
     }
 
 
@@ -190,6 +239,7 @@ public class Translator extends NeuralNetworkApi {
      * reference first; this runs after any translation already queued, so nothing is closed under a running one.
      */
     public void release() {
+        released = true;
         textWorker.execute(() -> {
             IndicTransTranslator a = indicTrans, b = indicTransEnMr;
             indicTrans = null;
@@ -209,6 +259,7 @@ public class Translator extends NeuralNetworkApi {
         textWorker.execute(new Runnable() {
             public void run() {
                 translating = true;
+                ensureLoaded();   // mr122
                 performTextTranslation(textToTranslate, languageInput, languageOutput, beamSize, saveResults, null);
                 translating = false;
             }
@@ -219,6 +270,7 @@ public class Translator extends NeuralNetworkApi {
         final long queuedAt = android.os.SystemClock.elapsedRealtime();
         textWorker.execute(new Runnable() {
             public void run() {
+                ensureLoaded();   // mr122: after the wait, so the first line's load shows as queue time, not work
                 final long start = android.os.SystemClock.elapsedRealtime();
                 final String engine = usesIndicTrans(languageInput, languageOutput) ? "IndicTrans2" : "NLLB";
                 // mr13: the final text also goes to the saved transcript (Downloads), with the original
@@ -254,6 +306,7 @@ public class Translator extends NeuralNetworkApi {
     public void translateQuiet(final String textToTranslate, final CustomLocale languageInput, final CustomLocale languageOutput, final TranslateListener responseListener) {
         textWorker.execute(new Runnable() {
             public void run() {
+                ensureLoaded();   // mr122
                 final long start = android.os.SystemClock.elapsedRealtime();
                 performTextTranslation(textToTranslate, languageInput, languageOutput, 1, false, responseListener);
                 new nie.translator.rtranslator.tools.Diagnostics.Row("round_trip").workMs(android.os.SystemClock.elapsedRealtime() - start)
@@ -362,6 +415,7 @@ public class Translator extends NeuralNetworkApi {
     @Nullable
     /** mr24: the loaded IndicTrans2 model for one direction (null if not loaded), for the text-selection popup. */
     public IndicTransTranslator loadedIndicTrans(boolean marathiToEnglish) {
+        ensureLoaded();   // mr122: deferred models load here (callers are off the main thread), so there is only one copy
         return marathiToEnglish ? indicTrans : indicTransEnMr;
     }
 
@@ -380,12 +434,12 @@ public class Translator extends NeuralNetworkApi {
 
     /** mr12: "IndicTrans2" or "NLLB", for the engine notice. */
     public String getMarathiToEnglishEngineName() {
-        return indicTrans != null ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.MR_EN) : "NLLB";
+        return indicTrans != null || !modelsLoaded ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.MR_EN) : "NLLB";   // mr122: not loaded yet = the pack's model
     }
 
     /** mr16: "IndicTrans2" or "NLLB", for the engine notice. */
     public String getEnglishToMarathiEngineName() {
-        return indicTransEnMr != null ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.EN_MR) : "NLLB";
+        return indicTransEnMr != null || !modelsLoaded ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.EN_MR) : "NLLB";
     }
 
     /**

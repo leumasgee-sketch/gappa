@@ -326,7 +326,7 @@
     <string name="pf_text_size">अक्षरांचा आकार</string>
     <string-array name="text_size_entries"><item>सामान्य</item><item>मोठा</item><item>खूप मोठा</item></string-array>
     <string name="pf_translation_header">भाषांतर</string>
-    <string name="pf_check_send">पाठवण्याआधी तपासा (शिफारस)</string>
+    <string name="pf_check_send">पाठवण्याआधी तपासा</string>
     <string name="pf_check_send_desc">चॅट संदेश जाण्याआधी, समोरची व्यक्ती काय वाचेल आणि त्याचा साधारण अर्थ काय ते पाहा.</string>
     <string name="pf_both">प्रत्येक संदेशात दोन्ही भाषा दाखवा</string>
     <string name="pf_both_desc">चॅट संदेशात भाषांतराखाली मूळ संदेश नेहमी दिसतो.</string>

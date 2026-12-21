@@ -59,7 +59,8 @@ public class CallActivity extends Activity {
     private boolean renderersReady;
     private TextView nameView, statusView, bigInitial, theyTalkView, theirMain, mineView, nudgeView, turnView, noteView;
     private View talkFill;
-    private LinearLayout top, talkTrack, controls, incomingBox, captionsBox, holdBox;
+    private LinearLayout top, talkTrack, controls, incomingBox, captionsBox, holdBox, talkModeRow;
+    private TextView openMicB, holdModeB;
     private ImageView muteB, camB, speakerB;
     // build 3: one-tap replies, their reply, overlap, earlier captions, coaching
     private TextView reactionView, overlapView, carefulView, mutedBar, levelView;
@@ -212,7 +213,7 @@ public class CallActivity extends Activity {
                                 + "Their words appear here the same way.\n\nA thin bar fills while you talk. When it turns orange, pause so they can read.\n\n"
                                 + "\"Your words: ✓ shown\" means their screen has shown them for a few seconds. "
                                 + "Tap their words for earlier captions; long-press them to ask what they meant. On video calls the buttons hide after "
-                                + "a few seconds: tap the screen to bring them back. With a headset, their words can be read aloud to you (⋯ menu).\n\n"
+                                + "a few seconds: tap the screen to bring them back.\n\n"
                                 + "🧠 Hard topic (in ⋯): for medical, money, land or plans with numbers. Captions use the fuller Claude model "
                                 + "and are slower; both people should speak slowly. Tap it again when the hard part is over. Captions can still be wrong: "
                                 + "check names, numbers and \"not\" out loud.\n\n"
@@ -382,6 +383,20 @@ public class CallActivity extends Activity {
         });
         bottom.addView(captionsBox, Ui.wide());
 
+        // mr122 (owner request: a prominent switch, open mic by default): the talk mode is on the call screen itself
+        talkModeRow = Ui.row(this);
+        talkModeRow.setGravity(Gravity.CENTER);
+        openMicB = Ui.pill(this, t("Open mic", "माइक चालू"), Ui.WHITE, Ui.INK);
+        holdModeB = Ui.pill(this, t("Hold to talk", "दाबून बोला"), Ui.WHITE, Ui.INK);
+        openMicB.setOnClickListener(v -> { if (s != null && s.holdMode()) s.setHoldMode(false); });
+        holdModeB.setOnClickListener(v -> { if (s != null && !s.holdMode()) s.setHoldMode(true); });
+        LinearLayout.LayoutParams tm = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        tm.leftMargin = dp(4);
+        tm.rightMargin = dp(4);
+        talkModeRow.addView(openMicB, tm);
+        talkModeRow.addView(holdModeB, new LinearLayout.LayoutParams(tm));
+        bottom.addView(talkModeRow, Ui.wide(this, 8));
+
         // hold-to-talk (optional)
         holdBox = Ui.column(this);
         TextView holdB = Ui.pill(this, t("Hold to talk", "बोलण्यासाठी दाबून ठेवा"), Ui.TEAL, Ui.WHITE);
@@ -512,6 +527,14 @@ public class CallActivity extends Activity {
 
     private static final long CHROME_MS = 4000;
 
+    /** mr122: the chosen talk mode is filled teal with a tick; the other is outlined. */
+    private void paintTalkMode(TextView b, boolean chosen) {
+        String label = b == openMicB ? t("Open mic", "माइक चालू") : t("Hold to talk", "दाबून बोला");
+        b.setText(chosen ? "✓ " + label : label);
+        b.setBackground(chosen ? Ui.round(this, Ui.TEAL, 24) : Ui.round(this, Ui.WHITE, 24, Ui.LINE));
+        b.setTextColor(chosen ? Ui.WHITE : Ui.INK);
+    }
+
     private void refreshChrome() {
         if (s == null) return;
         CallSession.State st = s.state();
@@ -583,9 +606,8 @@ public class CallActivity extends Activity {
             o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Speaker", "स्पीकर"), t("Off uses the earpiece", "बंद असल्यास इअरपीस"), s.speaker(), () -> s.setSpeaker(!s.speaker())));
             if (!s.cameraOff()) o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Switch camera", "कॅमेरा बदला"), null, null, () -> s.switchCamera()));
         }
-        o.add(new nie.translator.rtranslator.tools.Panel.Opt(s.meMarathi() ? t("I'm speaking Marathi", "मी मराठी बोलतो") : t("I'm speaking English", "मी इंग्रजी बोलतो"),
-                s.meMarathi() ? t("Tap to switch to English", "इंग्रजीसाठी टॅप करा") : t("Tap to switch to Marathi", "मराठीसाठी टॅप करा"),
-                null, () -> s.setMeMarathi(!s.meMarathi())));
+        o.add(nie.translator.rtranslator.tools.Panel.Opt.choice(t("I'm speaking", "मी बोलतो"), null,
+                new String[]{t("English", "इंग्रजी"), t("Marathi", "मराठी")}, s.meMarathi() ? 1 : 0, w -> s.setMeMarathi(w == 1)));
         // build 10 (owner request: quick replies dropped): the 👍 button is gone; what
         // was behind it that matters lives here. Hard topic (owner 12-19): each person's own Claude model.
         if (s.myCloud() || s.careful())
@@ -605,8 +627,6 @@ public class CallActivity extends Activity {
                 s.holdMode(), () -> s.setHoldMode(!s.holdMode())));
         o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Wait longer before sending", "पाठवण्याआधी जास्त थांबा"), t("For slow speakers", "हळू बोलणाऱ्यांसाठी"),
                 s.waitLonger(), () -> s.setWaitLonger(!s.waitLonger())));
-        o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Read their words aloud", "त्यांचे शब्द मोठ्याने वाचा"), t("Volume and test", "आवाज आणि चाचणी"),
-                s.readAloudOn(), this::readAloudSettings));
         // owner 12-20: Android turns full-screen ringing off on every app update,
         // so it is never nagged about after the first time; it's offered here while it's off
         if (CallRing.fullScreenBlocked(this))
@@ -653,6 +673,9 @@ public class CallActivity extends Activity {
         refreshChrome();
         captionsBox.setVisibility(st == CallSession.State.LIVE ? View.VISIBLE : View.GONE);
         holdBox.setVisibility(st == CallSession.State.LIVE && s.holdMode() ? View.VISIBLE : View.GONE);
+        talkModeRow.setVisibility(st == CallSession.State.LIVE && !inPip ? View.VISIBLE : View.GONE);
+        paintTalkMode(openMicB, !s.holdMode());
+        paintTalkMode(holdModeB, s.holdMode());
 
         // video views (the EGL context exists once the call is set up)
         if (!renderersReady && s.eglContext() != null) {
@@ -755,7 +778,7 @@ public class CallActivity extends Activity {
                 && SystemClock.elapsedRealtime() - last.saidAt < 15_000;
         theyTalkView.setText(theyTalk ? who + t(" is speaking", " बोलत आहेत") + dots() : translating ? t("Translating", "भाषांतर करत आहे") + dots() : "");
         theyTalkView.setVisibility(theyTalk || translating ? View.VISIBLE : View.GONE);
-        overlapView.setVisibility(s.overlapping() ? View.VISIBLE : View.GONE);
+        overlapView.setVisibility(View.GONE);   // mr122 (owner request: no "one person at a time" banner)
         // build 8: the same chip says when captions are translated both sides by one person's Claude, or offline for them
         String note = "";
         if (s.careful()) note = s.carefulByThem()
@@ -797,7 +820,7 @@ public class CallActivity extends Activity {
         }
         nudgeView.setText(coachingThisPhrase ? t("Pause now: short sentences translate better", "आता थांबा: छोटी वाक्ये चांगली भाषांतरित होतात")
                 : t("Pause so they can read", "थांबा, म्हणजे त्यांना वाचता येईल"));
-        nudgeView.setVisibility(nudge ? View.VISIBLE : View.GONE);
+        nudgeView.setVisibility(View.GONE);   // mr122: the "Pause now" coaching banner is gone too (busy screen)
         long since = SystemClock.elapsedRealtime() - s.theirLastLineAt();
         long readFor = last == null ? 2000 : CallFlow.readMs(readerFirst(last, MyLanguage.isMarathi(this))[0]);
         // "Your turn": once they've stopped and you've had time to read their words
@@ -891,92 +914,6 @@ public class CallActivity extends Activity {
         sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
         new AlertDialog.Builder(this, nie.translator.rtranslator.R.style.GappaDialog).setTitle(t("Earlier in this call", "या कॉलमध्ये आधी")).setView(sv)
                 .setPositiveButton(t("Close", "बंद करा"), null).show();
-    }
-
-    /** How loud their real voice stays while a translation is read aloud (per person). */
-    /**
-     * Build 8 (owner 12-19): one place for reading their words aloud: on/off, how
-     * loud the reading is, how far their real voice drops while it reads, and a Test button. It plays wherever the call's
-     * sound goes (speaker, earpiece or headset).
-     */
-    private void readAloudSettings() {
-        if (s == null) return;
-        LinearLayout col = Ui.column(this);
-        col.setPadding(dp(24), dp(8), dp(24), dp(4));
-        android.widget.Switch on = new android.widget.Switch(this);
-        on.setText(t("Read their words aloud", "त्यांचे शब्द मोठ्याने वाचा"));
-        on.setTextSize(18);
-        // owner 12-20: the switch label came out white on the white panel (the call screen's dark theme): Gappa colours
-        on.setTextColor(Ui.INK);
-        Ui.styleSwitch(on);
-        on.setScaleX(1f);   // the label is part of this switch: keep the text its normal size
-        on.setScaleY(1f);
-        on.setSwitchMinWidth(dp(56));
-        on.setChecked(s.readAloudOn());
-        col.addView(on, Ui.wide());
-        TextView rv = Ui.text(this, "", Ui.BODY, Ui.INK, false);
-        android.widget.SeekBar read = new android.widget.SeekBar(this);
-        read.setMax(100);
-        read.setProgress(s.readVolume());
-        TextView bv = Ui.text(this, "", Ui.BODY, Ui.INK, false);
-        android.widget.SeekBar bal = new android.widget.SeekBar(this);
-        bal.setMax(100);
-        bal.setProgress(s.balance());
-        Runnable show = () -> {
-            rv.setText(t("Reading volume: ", "वाचनाचा आवाज: ") + read.getProgress() + " %");
-            bv.setText(t("Their real voice while it reads: ", "वाचताना त्यांचा खरा आवाज: ") + bal.getProgress() + " %"
-                    + (bal.getProgress() == 0 ? t(" (only the reading)", " (फक्त वाचन)") : ""));
-        };
-        show.run();
-        android.widget.SeekBar.OnSeekBarChangeListener l = new android.widget.SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) {
-                show.run();
-            }
-
-            public void onStartTrackingTouch(android.widget.SeekBar b) {
-            }
-
-            public void onStopTrackingTouch(android.widget.SeekBar b) {
-                s.setReadVolume(read.getProgress());
-                s.setBalance(bal.getProgress());
-            }
-        };
-        read.setOnSeekBarChangeListener(l);
-        bal.setOnSeekBarChangeListener(l);
-        for (android.widget.SeekBar b : new android.widget.SeekBar[]{read, bal}) {   // Gappa teal, not the dark theme's pale blue
-            b.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.TEAL));
-            b.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.TEAL));
-            b.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.LINE));
-        }
-        col.addView(rv, Ui.wide(this, 14));
-        col.addView(read, Ui.wide(this, 4));
-        col.addView(bv, Ui.wide(this, 14));
-        col.addView(bal, Ui.wide(this, 4));
-        TextView test = Ui.pill(this, t("▶ Test", "▶ चाचणी"), Ui.TEAL, Ui.WHITE);
-        test.setOnClickListener(v -> {
-            s.setReadVolume(read.getProgress());
-            s.testReadAloud();
-        });
-        LinearLayout.LayoutParams tp = Ui.wrap();
-        tp.topMargin = dp(14);
-        col.addView(test, tp);
-        col.addView(Ui.text(this, t("It reads every caption of theirs. It plays where the call's sound goes: the speaker, the earpiece or a headset. On the speaker, your mic "
-                        + "pauses while it reads so the reading isn't captioned as you.",
-                "त्यांचा प्रत्येक मथळा वाचला जातो. "
-                        + "कॉलचा आवाज जिथे जातो तिथे हे वाजते: स्पीकर, इअरपीस किंवा हेडसेट. स्पीकरवर वाचताना तुमचा माइक थांबतो, म्हणजे वाचन "
-                        + "तुमचे बोलणे म्हणून मथळ्यात जात नाही."), Ui.SMALL, Ui.MUTED, false), Ui.wide(this, 12));
-        Runnable label = () -> on.setText(t("Read their words aloud: ", "त्यांचे शब्द मोठ्याने वाचा: ") + (on.isChecked() ? t("ON", "चालू") : t("OFF", "बंद")));
-        label.run();
-        on.setOnCheckedChangeListener((b, c) -> {
-            s.setReadAloud(c);
-            label.run();
-        });
-        new AlertDialog.Builder(this, nie.translator.rtranslator.R.style.GappaDialog).setTitle(t("Read their words aloud", "त्यांचे शब्द मोठ्याने वाचा"))
-                .setView(col).setPositiveButton(t("Done", "झाले"), (x, y) -> {
-                    s.setReadVolume(read.getProgress());
-                    s.setBalance(bal.getProgress());
-                    refresh();
-                }).show();
     }
 
     /** Build 8: the volume keys change their voice (the call's own volume); show where it is now. */

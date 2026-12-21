@@ -418,8 +418,21 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         // mr111: everyday settings only, unless "Show advanced settings" is on
         androidx.preference.SwitchPreference showAdvanced = findPreference(PREF_SHOW_ADVANCED);
         if (showAdvanced != null) showAdvanced.setOnPreferenceChangeListener((p, v) -> {
-            applyAdvanced(Boolean.TRUE.equals(v));
-            return true;
+            if (!Boolean.TRUE.equals(v)) {
+                applyAdvanced(false);
+                return true;
+            }
+            // mr122: a warning first, so these aren't changed by accident
+            new android.app.AlertDialog.Builder(activity)
+                    .setMessage(nie.translator.rtranslator.family.MyLanguage.pick(activity,
+                            "These settings can stop translations, captions or messages from working. Only change them if you know what they do, or your group admin asked you to.",
+                            "या सेटिंग्जमुळे भाषांतर, कॅप्शन किंवा संदेश बंद पडू शकतात. ते काय करतात हे माहीत असेल, किंवा तुमच्या गट ॲडमिनने सांगितले असेल, तरच बदला."))
+                    .setPositiveButton(nie.translator.rtranslator.family.MyLanguage.pick(activity, "Show them", "दाखवा"), (d, w) -> {
+                        showAdvanced.setChecked(true);
+                        applyAdvanced(true);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null).show();
+            return false;
         });
         applyAdvanced(showAdvanced != null && showAdvanced.isChecked());
     }
@@ -436,7 +449,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             "claudeRouteRoundTrip", "claudeRules",
             "politenessLevel", "listenerIsWoman", "showRomanised", "showCulturalNotes", "roundTripCheck", "clipCopiesInDownloads",
             "logsRepo", "logsGithubToken",
-            "saveTranscript", "ShowOriginalTranscriptionMsgPreference", "SpeechTimeoutSetting", "PrevVoiceDurationSetting"};
+            "saveTranscript", "ShowOriginalTranscriptionMsgPreference", "SpeechTimeoutSetting", "PrevVoiceDurationSetting",
+            // mr122 (owner 12-21)
+            "offlineOnly", "micSensibilitySetting", "checkBeforeTranslating", "tts", "callWaitLonger",
+            nie.translator.rtranslator.chat.StayConnected.PREF_MODE, "modelDownload", "modelUpdateNow", "speakerIsWoman"};
 
     private void applyAdvanced(boolean show) {
         for (String k : ADVANCED) {
@@ -656,8 +672,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     /**
      * mr121 (call settings were only reachable during a call): the call
      * settings that belong to this phone also live in Settings, in their own "Calls" group right after Translation.
-     * Same saved values as the call's ⋯ menu, so changing either changes both (a call already running picks up read
-     * aloud at once, the others from the next call). The per-person voice balance stays in the call.
+     * Same saved values as the call's ⋯ menu, so changing either changes both (a running call picks them up from the
+     * next call). mr122 (owner 12-20): reading their words aloud is gone from calls.
      */
     private void callSettings(android.content.Context ctx, androidx.preference.PreferenceGroup after) {
         androidx.preference.PreferenceScreen screen = getPreferenceScreen();
@@ -672,26 +688,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         calls.setIconSpaceReserved(false);
         calls.setOrder(at + 1);
         screen.addPreference(calls);
-
-        androidx.preference.SwitchPreference read = new androidx.preference.SwitchPreference(ctx);
-        read.setKey("callReadAloud8");
-        read.setDefaultValue(false);
-        read.setIconSpaceReserved(false);
-        read.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Read their words aloud", "त्यांचे शब्द मोठ्याने वाचा"));
-        read.setSummary(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Every caption of theirs is read out, where the call's sound goes",
-                "त्यांचा प्रत्येक मथळा वाचला जातो, कॉलचा आवाज जिथे जातो तिथे"));
-        calls.addPreference(read);
-
-        androidx.preference.SeekBarPreference vol = new androidx.preference.SeekBarPreference(ctx);
-        vol.setKey("callReadVolume");
-        vol.setMin(5);
-        vol.setMax(100);
-        vol.setDefaultValue(100);
-        vol.setSummaryProvider(pr -> ((androidx.preference.SeekBarPreference) pr).getValue() + " %");
-        vol.setIconSpaceReserved(false);
-        vol.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Reading volume", "वाचनाचा आवाज"));
-        calls.addPreference(vol);
-        vol.setDependency("callReadAloud8");
 
         androidx.preference.SwitchPreference wait = new androidx.preference.SwitchPreference(ctx);
         wait.setKey("callWaitLonger");

@@ -17,9 +17,10 @@ package nie.translator.rtranslator.chat;
 public final class CallCutter {
     public static final int RATE = 16000;
     static final int FRAME = 160;              // 10 ms at 16 kHz
-    static final int PAUSE_MS = 650, MIN_MS = 900, LONGER_MS = 500, HARD_MS = 12000, VOICED_MIN_MS = 300, PRE_MS = 200;
+    // mr122 (owner 12-20): VOICED_MIN_MS 300 -> 400, MIN_SPEECH 0.012 -> 0.02, noise x3 -> x4
+    static final int PAUSE_MS = 650, MIN_MS = 900, LONGER_MS = 500, HARD_MS = 12000, VOICED_MIN_MS = 400, PRE_MS = 200;
     public static final int NUDGE_MS = 8000;   // the talk bar turns marigold: "pause so they can read"
-    static final float MIN_SPEECH = 0.012f;    // RMS of a quiet voice close to the phone
+    static final float MIN_SPEECH = 0.02f;    // RMS of a quiet voice close to the phone
 
     public interface Sink {
         void phrase(float[] audio16k);
@@ -46,7 +47,9 @@ public final class CallCutter {
 
     /** The quiet that ends a phrase that is phraseMs long so far (pure, tested). */
     static int pauseFor(int phraseMs, int extraMs) {
-        int base = phraseMs < 2500 ? 1300 : phraseMs < 6000 ? 1000 : 750;
+        // mr122 (owner 12-20): +300 ms each
+        // (was 1300 / 1000 / 750)
+        int base = phraseMs < 2500 ? 1600 : phraseMs < 6000 ? 1300 : 1050;
         return base + Math.max(0, extraMs);
     }
 
@@ -130,7 +133,7 @@ public final class CallCutter {
         float rms = (float) Math.sqrt(e / f.length);
         // the noise floor follows the quietest level quickly and rises only slowly
         floor = rms < floor ? Math.max(0.0005f, floor * 0.7f + rms * 0.3f) : Math.min(0.05f, floor * 1.002f);
-        float threshold = Math.max(MIN_SPEECH, floor * 3f);
+        float threshold = Math.max(MIN_SPEECH, floor * 4f);
         float ec = echo;
         echo = ec * 0.97f;
         boolean speech = rms > threshold && rms > ec * 0.6f;

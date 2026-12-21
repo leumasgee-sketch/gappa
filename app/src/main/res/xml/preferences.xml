@@ -53,7 +53,7 @@
         app:allowDividerBelow="true">
         <androidx.preference.SwitchPreference
             android:key="checkBeforeSend"
-            android:defaultValue="true"
+            android:defaultValue="false"
             android:title="@string/pf_check_send"
             android:summary="@string/pf_check_send_desc"
             app:iconSpaceReserved="false" />

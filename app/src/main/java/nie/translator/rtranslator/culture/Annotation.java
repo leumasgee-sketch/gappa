@@ -46,12 +46,15 @@ public class Annotation {
     public String sentSource = "";       // the text actually sent to the translator
     public boolean fromSpeech = false;
     public double recognitionScore = Double.NaN;
+    /** mr122: engine while Claude is still translating (the line shows "Translating…", no tag). */
+    public static final String PENDING = "pending";
     /** mr112: what made the translation shown: "claude", "offline", or "" (not known yet = offline). */
     public String engine = "";
     public String romanSource = "";
     public String romanTarget = "";
     public final List<String> notes = new ArrayList<>();        // cultural notes, English
     public final List<String> notesMarathi = new ArrayList<>(); // notes for the Marathi reader
+    public final List<String> claudeNotes = new ArrayList<>();  // mr122: Claude's notes, shown in view (owner's language)
     public final List<String> warnings = new ArrayList<>();     // English
     public final List<String> warningsMarathi = new ArrayList<>();
     public final List<Option> options = new ArrayList<>();
@@ -88,6 +91,7 @@ public class Annotation {
             o.put("rt", romanTarget);
             o.put("n", new JSONArray(notes));
             o.put("nm", new JSONArray(notesMarathi));
+            o.put("cn", new JSONArray(claudeNotes));
             o.put("w", new JSONArray(warnings));
             o.put("wm", new JSONArray(warningsMarathi));
             o.put("f", new JSONArray(flags));
@@ -123,6 +127,7 @@ public class Annotation {
             a.romanTarget = o.optString("rt");
             list(o.optJSONArray("n"), a.notes);
             list(o.optJSONArray("nm"), a.notesMarathi);
+            list(o.optJSONArray("cn"), a.claudeNotes);
             list(o.optJSONArray("w"), a.warnings);
             list(o.optJSONArray("wm"), a.warningsMarathi);
             list(o.optJSONArray("f"), a.flags);

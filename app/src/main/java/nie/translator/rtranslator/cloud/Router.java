@@ -124,6 +124,18 @@ public final class Router {
 
     public static final String PREF_WAIT = "claudeWaitSeconds";
     public static final int DEFAULT_WAIT = 6;
+    /**
+     * mr122 (owner request: the offline line changing into Claude's was confusing): when Claude is asked, the phone waits for Claude's answer and shows only that. The offline line is
+     * shown only if Claude fails, or hasn't answered after this long; a later answer then never replaces it on screen
+     * (it goes to the meaning re-check instead, which flags a changed meaning).
+     */
+    public static final long CLAUDE_FALLBACK_MS = 15000;
+
+    /** How long to wait for Claude: the wait setting, but never less than CLAUDE_FALLBACK_MS. */
+    static long claudeWaitMs(Context context) {
+        int wait = Math.max(1, intPref(PreferenceManager.getDefaultSharedPreferences(context), PREF_WAIT, DEFAULT_WAIT));
+        return Math.max(CLAUDE_FALLBACK_MS, wait * 1000L);
+    }
     private static final java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newCachedThreadPool();
 
     public static String route(Context context) {
@@ -247,6 +259,11 @@ public final class Router {
         }
         if (claudeOn && "claude".equals(mode)) {
             r.reason = "always Claude";
+        } else if (claudeOn && !"offline".equals(mode) && !ROUTE_LONG.equals(mode)) {
+            // mr122 (owner request: only Claude's translation is shown when Claude is used; messaging needs signal
+            // anyway): Claude first. The phone's translator runs (and loads) only if Claude fails
+            // or is too slow, so phones that only message never load it.
+            r.reason = alwaysWhy != null ? alwaysWhy : DEFAULT_WHY;
         } else {
             try {
                 r.offline = ChatTranslate.translate(context, source, marathiSource);
@@ -289,10 +306,9 @@ public final class Router {
             c = ClaudeTranslator.translate(context, source, marathiSource, earlier, sender, chat);   // mr46: toEnglish = Marathi source (was inverted)
         } else {
             final java.util.concurrent.Future<ClaudeTranslator.Result> f = pool.submit(() -> ClaudeTranslator.translate(context, source, marathiSource, earlier, sender, chat));
-            int wait = Math.max(1, intPref(prefs, PREF_WAIT, DEFAULT_WAIT));
             long waited = SystemClock.elapsedRealtime() - t0;
             try {
-                c = f.get(Math.max(1000, wait * 1000L - waited), java.util.concurrent.TimeUnit.MILLISECONDS);
+                c = f.get(Math.max(1000, claudeWaitMs(context) - waited), java.util.concurrent.TimeUnit.MILLISECONDS);
             } catch (java.util.concurrent.TimeoutException slow) {
                 if (r.offline.isEmpty()) {
                     try {
@@ -301,32 +317,12 @@ public final class Router {
                     }
                 }
                 r.text = r.offline;
-                r.route = "offline_waiting";
-                r.reason += "; Claude slow, offline shown first";
+                r.route = "offline_unsure";   // mr122: shown as the offline line for good; no swap later
+                r.reason += "; Claude too slow (" + claudeWaitMs(context) / 1000 + " s), offline shown";
                 log(r, source, marathiSource, SystemClock.elapsedRealtime() - t0);
-                final String offline = r.offline, reason = r.reason, mid = r.id;
-                final long t1 = SystemClock.elapsedRealtime();
-                pool.execute(() -> {
-                    ClaudeTranslator.Result lateResult = null;
-                    try {
-                        lateResult = f.get();
-                    } catch (Throwable ignored) {
-                    }
-                    if (lateResult == null) {   // mr91: slow, then failed: Claude checks it when the network is back
-                        Recheck.add(context, mid, source, offline, marathiSource, sender, chat);
-                        return;
-                    }
-                    Routed r2 = new Routed();
-                    r2.id = mid;
-                    r2.offline = offline;
-                    r2.reason = reason + "; Claude arrived late";
-                    useClaude(context, r2, lateResult, source, marathiSource, fromSpeech);
-                    log(r2, source, marathiSource, SystemClock.elapsedRealtime() - t1);
-                    try {
-                        late.arrived(r2);
-                    } catch (Throwable ignored) {
-                    }
-                });
+                f.cancel(true);
+                // the meaning re-check asks Claude again when it can and flags a changed meaning (mr91)
+                if (!r.chatMessage) Recheck.add(context, r.id, source, r.offline, marathiSource, sender, chat);
                 return r;
             } catch (Throwable e) {
                 c = null;
@@ -335,7 +331,7 @@ public final class Router {
         if (c != null) {
             useClaude(context, r, c, source, marathiSource, fromSpeech);
         } else {
-            if (r.offline.isEmpty() && "claude".equals(mode)) {
+            if (r.offline.isEmpty()) {   // mr122: Claude-first lines have no offline version yet
                 try {
                     r.offline = ChatTranslate.translate(context, source, marathiSource);
                 } catch (Throwable ignored) {
@@ -408,41 +404,17 @@ public final class Router {
         r.offline = offline == null ? "" : offline;
         r.reason = reason;
         final long t0 = SystemClock.elapsedRealtime();
-        final java.util.concurrent.Future<ClaudeTranslator.Result> f = pool.submit(() -> ClaudeTranslator.translate(context, source, marathiSource, null, sender, null));
-        int wait = Math.max(1, intPref(PreferenceManager.getDefaultSharedPreferences(context), PREF_WAIT, DEFAULT_WAIT));
+        final java.util.concurrent.Future<ClaudeTranslator.Result> f = pool.submit(() -> ClaudeTranslator.translate(context, source, marathiSource, null, sender, null, true));   // mr122: notes on the Translate screen
         ClaudeTranslator.Result c = null;
         try {
-            c = f.get(wait * 1000L, java.util.concurrent.TimeUnit.MILLISECONDS);
+            c = f.get(claudeWaitMs(context), java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException slow) {
             r.text = r.offline;
-            r.route = "offline_waiting";
-            r.reason += "; Claude slow, offline shown first";
+            r.route = "offline_unsure";   // mr122: shown as the offline line for good; no swap later
+            r.reason += "; Claude too slow (" + claudeWaitMs(context) / 1000 + " s), offline shown";
             log(r, source, marathiSource, SystemClock.elapsedRealtime() - t0);
-            final long t1 = SystemClock.elapsedRealtime();
-            pool.execute(() -> {
-                ClaudeTranslator.Result lateResult = null;
-                try {
-                    lateResult = f.get();
-                } catch (Throwable ignored) {
-                }
-                if (lateResult == null || lateResult.text == null || lateResult.text.trim().isEmpty()) {
-                    if (!r.priv()) Recheck.add(context, r.id, source, r.offline, marathiSource, sender, null);   // mr91
-                    return;
-                }
-                Routed r2 = new Routed();
-                r2.hideJob = hideJob;
-                r2.id = r.id;
-                r2.offline = r.offline;
-                r2.reason = reason + "; Claude arrived late";
-                useClaude(context, r2, lateResult, source, marathiSource, fromSpeech);
-                log(r2, source, marathiSource, SystemClock.elapsedRealtime() - t1);
-                if (late != null) {
-                    try {
-                        late.arrived(r2);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            });
+            f.cancel(true);
+            if (!r.priv()) Recheck.add(context, r.id, source, r.offline, marathiSource, sender, null);   // mr91: meaning re-check
             return r;
         } catch (Throwable e) {
             c = null;

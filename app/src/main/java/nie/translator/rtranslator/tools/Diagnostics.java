@@ -117,6 +117,9 @@ public final class Diagnostics {
                         + pssMb() + "," + battery() + "," + num(row.lidMs) + "," + num(row.backlogMs) + "," + row.note + "," + version + "\n";
             }
             append(line);
+            // mr122: call rows (timings, languages, routes; never caption text) also go to logcat, so the replay test on
+            // unrooted test tablets can read them with adb logcat -s GappaDiag
+            if (row.event != null && row.event.startsWith("call")) Log.i("GappaDiag", line.trim());
         } catch (Throwable t) {
             failed = true;   // diagnostics must never break the app
             Log.e(TAG, "Diagnostics disabled", t);

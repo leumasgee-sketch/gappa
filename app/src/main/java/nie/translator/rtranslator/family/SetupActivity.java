@@ -1032,9 +1032,9 @@ public class SetupActivity extends Activity implements ModelDownload.Listener {
                 "बॅटरी वाचवण्यासाठी अनेक फोन पार्श्वभूमीतील ॲप्स बंद करतात. मग घरच्यांचे संदेश आणि कॉल उशिरा येतात, WhatsApp संदेशांचे भाषांतर आणि डाउनलोड थांबतात."), 16, false, MUTED);
         else text(t("To save battery, many phones stop apps in the background. Then WhatsApp messages stop being translated and the model download pauses. This step is optional.",
                 "बॅटरी वाचवण्यासाठी अनेक फोन पार्श्वभूमीतील ॲप्स बंद करतात. मग WhatsApp संदेशांचे भाषांतर थांबते आणि मॉडेल डाउनलोड थांबते. ही पायरी ऐच्छिक आहे."), 16, false, MUTED);
-        text(t("1. Tap the button below.\n2. Tap \"Battery\" (or \"App battery usage\").\n3. Choose \"Unrestricted\" (or \"No restrictions\" / \"Don't optimise\").\n4. Come back here.",
-                "1. खालचे बटण दाबा.\n2. \"Battery\" (बॅटरी) दाबा.\n3. \"Unrestricted\" (किंवा \"No restrictions\" / \"Don't optimise\") निवडा.\n4. इथे परत या."), 18, true, TEXT);
-        text(t("Redmi / Xiaomi / Poco: on the same screen also switch on \"Autostart\".", "Redmi / Xiaomi / Poco: त्याच स्क्रीनवर \"Autostart\" पण चालू करा."), 15, false, MUTED);
+        text(nie.translator.rtranslator.tools.BatteryCheck.steps(android.os.Build.MANUFACTURER, MyLanguage.isMarathi(this), true), 18, true, TEXT);   // 12-21: realme/OPPO wording
+        if (!nie.translator.rtranslator.tools.BatteryCheck.colorOs(android.os.Build.MANUFACTURER))
+            text(t("Redmi / Xiaomi / Poco: on the same screen also switch on \"Autostart\".", "Redmi / Xiaomi / Poco: त्याच स्क्रीनवर \"Autostart\" पण चालू करा."), 15, false, MUTED);
         button(t("Open Gappa's settings", "गप्पाची सेटिंग्ज उघडा"), true).setOnClickListener(v -> {
             batteryOpened = true;
             openAppInfo();

@@ -5,8 +5,6 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -45,7 +43,6 @@ import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -226,10 +223,8 @@ public final class CallSession {
     // build 3 (owner 12-19): flow cues and call timings
     private long beginAt, overlapFrom, overlapAt, reactionAt;
     private String reaction = "", reactionFromMe = "", route = "";
-    private int overlaps, reactionsSent, reactionsGot, readAloudCount, reconnects;
-    // read their words aloud, only into a headset (owner request)
-    private TextToSpeech tts;
-    private boolean ttsReady, ttsFailed;
+    private int overlaps, reactionsSent, reactionsGot, reconnects;
+    // their voice, muted while this person talks on the loudspeaker (mr122)
     private AudioTrack remoteAudio;
 
     // WebRTC
@@ -824,7 +819,7 @@ public final class CallSession {
         @Override
         public void onTrack(RtpTransceiver t) {
             MediaStreamTrack track = t.getReceiver() == null ? null : t.getReceiver().track();
-            if (track instanceof AudioTrack) remoteAudio = (AudioTrack) track;   // turned down while a translation is read aloud
+            if (track instanceof AudioTrack) remoteAudio = (AudioTrack) track;   // muted while this person talks on the loudspeaker
             if (track instanceof VideoTrack) {
                 ((VideoTrack) track).addSink(remoteSink);
                 main.post(() -> {
@@ -963,7 +958,6 @@ public final class CallSession {
     private void phrase(float[] audio) {
         main.post(() -> {
             if (state != State.LIVE || captionsOff || muted) return;   // build 8 (B4): nothing after mute
-            if (reading && !soundInHeadset()) return;   // build 8: the phone reading their words aloud isn't this person talking
             if (phrases.size() >= 3) phrases.pollFirst();   // behind: the oldest phrase is the least useful
             phrases.addLast(audio);
             if (!recWaiting) recogniseNext();
@@ -990,7 +984,7 @@ public final class CallSession {
             recognizer = r;
             recListener = new RecognizerListener() {
                 public void onSpeechRecognizedResult(String text, String languageCode, double confidence, boolean isFinal) {
-                    main.post(() -> recognised(text));   // review A2: the flag and the result are handled on the main thread only
+                    main.post(() -> recognised(text, confidence));   // review A2: the flag and the result are handled on the main thread only
                 }
 
                 public void onError(int[] reasons, long value) {
@@ -1018,10 +1012,14 @@ public final class CallSession {
     private long reqAt;
 
     /** A recogniser result for the open request (main thread). Stale ones (muted, language switched, call over) are dropped. */
-    private void recognised(String text) {
+    private void recognised(String text, double score) {
         if (!recWaiting) return;   // not ours (another part of the app asked), or already answered
         recWaiting = false;
         if (state == State.ENDED) return;
+        // mr122 (a 25-min test of Marathi through the English recogniser): the recogniser's own score per
+        // phrase, logged only, to learn whether a wrong-language warning can be told from it (no text)
+        new Diagnostics.Row("call_heard").engine(reqMarathi ? "mr" : "en").chars(text == null ? 0 : text.length())
+                .note(String.format(java.util.Locale.US, "score %.3f", score)).log();
         if (reqEpoch == speechEpoch && !muted) heard(text, reqMarathi);
         else new Diagnostics.Row("call").note("dropped a phrase recognised after mute or a language switch").log();
         recogniseNext();
@@ -1031,7 +1029,12 @@ public final class CallSession {
     private void heard(String text, boolean spokenMr) {
         String raw = text == null ? "" : text.trim();
         if (raw.isEmpty() || raw.equals(Recognizer.UNDEFINED_TEXT) || state == State.ENDED) return;
-        String said = nie.translator.rtranslator.culture.AsrFixes.apply(app, raw, spokenMr ? "mr" : "en");
+        String fixed = nie.translator.rtranslator.culture.AsrFixes.apply(app, raw, spokenMr ? "mr" : "en");
+        final String said = CallPolicy.collapseLoops(fixed);   // mr122: recogniser loops on room noise
+        if (!said.equals(fixed.trim())) {
+            new Diagnostics.Row("call").chars(fixed.length()).note(said.isEmpty() ? "dropped a repeated-word loop (noise)" : "cut a repeated-word loop").log();
+            if (said.isEmpty()) return;
+        }
         Line l = new Line("c" + (++lineNo), true, spokenMr);
         l.said = said;
         l.saidAt = SystemClock.elapsedRealtime();
@@ -1168,7 +1171,6 @@ public final class CallSession {
                     if (partner != null) partner.theySaid();
                     if (l.marathi == MyLanguage.isMarathi(app)) {   // said in the language I read: nothing to translate
                         theirLastLineAt = SystemClock.elapsedRealtime();
-                        readAloud(l.said);   // owner 12-20: read every caption aloud, translated or not
                         main.postDelayed(() -> {
                             if (state == State.LIVE && lines.contains(l)) sendData(new JSONObjectBuilder().put("k", "read").put("id", l.id).json);
                         }, readMs(l.said));
@@ -1320,6 +1322,16 @@ public final class CallSession {
         if (state != State.LIVE || cutter == null) return;
         boolean talk = partner != null ? partnerTalk : cutter.speaking() && captionsWanted();
         long now = SystemClock.elapsedRealtime();
+        // mr122 (tablet on loudspeaker): while this person is
+        // talking, their voice is silenced on this phone, so it can't leak into the mic and be captioned as this person.
+        // Headsets don't leak, so they keep hearing both. Back on SELF_MUTE_HANGOVER_MS after this person stops.
+        boolean mine = partner == null && cutter.speaking() && captionsWanted() && !soundInHeadset();
+        if (mine) selfMuteUntil = now + SELF_MUTE_HANGOVER_MS;
+        boolean mute = now < selfMuteUntil;
+        if (mute != selfMuted) {
+            selfMuted = mute;
+            applyVolume();
+        }
         if (talk && theyTalk) {   // both talking at once: each phone still captions its own speaker, but nobody can read
             if (overlapFrom == 0) overlapFrom = now;
             else if (now - overlapFrom >= OVERLAP_MS && overlapAt < overlapFrom) {
@@ -1432,8 +1444,16 @@ public final class CallSession {
         meMarathi = m;
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(app).edit().putString("chatSpeak:" + chat, m ? "mr" : "en").apply();
         dropSpeech(null);
-        if (state != State.ENDED && !captionsOff && partner == null) loadSpeechModel();
-        CallMemory.keep(app, m);
+        // mr122 (Fire tablet 2, 2.8 GB, 12-21 15:08 UTC: switching to Marathi loaded the 600M Marathi model while English was
+        // still loaded, PSS 952 -> 1119 MB, lmkd killed Gappa mid-call): on a small phone free the old language FIRST
+        Recognizer rec = ((Global) app).getSpeechRecognizer();
+        if (CallMemory.held() && rec != null && state != State.ENDED && !captionsOff && partner == null) {
+            rec.switchTo(m ? Global.MARATHI : Global.ENGLISH);
+            new Diagnostics.Row("call").note("low-memory call: speech " + (m ? "en closed, mr loading" : "mr closed, en loading")).log();
+        } else {
+            CallMemory.keep(app, m);
+            if (state != State.ENDED && !captionsOff && partner == null) loadSpeechModel();
+        }
         changed();
     }
 
@@ -1461,8 +1481,7 @@ public final class CallSession {
         if (state == State.ENDED) return;
         long secs = liveSince > 0 ? (SystemClock.elapsedRealtime() - liveSince) / 1000 : 0;
         new Diagnostics.Row("call").workMs(secs * 1000).note("end " + (problem ? "(" + en + ")" : "") + " live " + secs + " s; " + lineNo + " own captions; route "
-                + (route.isEmpty() ? "?" : route) + "; drops " + reconnects + "; overlaps " + overlaps + "; replies sent " + reactionsSent + " got " + reactionsGot
-                + "; read aloud " + readAloudCount).log();
+                + (route.isEmpty() ? "?" : route) + "; drops " + reconnects + "; overlaps " + overlaps + "; replies sent " + reactionsSent + " got " + reactionsGot).log();
         state = State.ENDED;
         endReason = pick(en, mr);
         // build 8 (owner 12-19): one line in the chat for this call (type, length, missed); nothing said is kept
@@ -1528,13 +1547,7 @@ public final class CallSession {
             phrases.clear();
             lines.clear();   // nothing from the call is kept
         });
-        step("tts", () -> {
-            if (tts != null) {
-                TextToSpeech t = tts;
-                tts = null;
-                t.stop();
-                t.shutdown();
-            }
+        step("audio", () -> {
             remoteAudio = null;
         });
         step("camera", () -> {
@@ -1647,10 +1660,9 @@ public final class CallSession {
         return CallActivity.readerFirst(l, MyLanguage.isMarathi(app))[0];
     }
 
-    /** Their line now shows its translation: read it aloud (headset only) and, after the reading time, tell their phone. */
+    /** Their line now shows its translation: after the reading time, tell their phone. */
     private void shown(Line l) {
         String text = shownText(l);
-        readAloud(text);
         main.postDelayed(() -> {
             if (state == State.LIVE && lines.contains(l)) sendData(new JSONObjectBuilder().put("k", "read").put("id", l.id).json);
         }, readMs(text));
@@ -1724,10 +1736,7 @@ public final class CallSession {
         return null;
     }
 
-    /**
-     * The call's sound goes to the headset right now (owner 12-19: the read-aloud came out of the loudspeaker even with
-     * a headset on). Only then is anything read aloud: the loudspeaker would be heard by the mic and by people nearby.
-     */
+    /** The call's sound goes to the headset right now (then their voice can't reach the mic, so it isn't muted while you talk). */
     public boolean soundInHeadset() {
         if (audio == null) return false;
         if (Build.VERSION.SDK_INT >= 31) {
@@ -1759,39 +1768,6 @@ public final class CallSession {
         return androidx.preference.PreferenceManager.getDefaultSharedPreferences(app);
     }
 
-    /**
-     * Read-aloud switch (⋯ menu). Build 8 (owner 12-19): it reads wherever
-     * the call's sound goes (speaker, earpiece or headset), so it's OFF until the person turns it on (new pref name: the
-     * old one defaulted to on, when it only ever played into a headset).
-     */
-    public boolean readAloudOn() {
-        return prefs().getBoolean("callReadAloud8", false);
-    }
-
-    void setReadAloud(boolean on) {
-        prefs().edit().putBoolean("callReadAloud8", on).apply();
-        if (!on && tts != null) tts.stop();
-        new Diagnostics.Row("call").note("read aloud " + (on ? "on" : "off")).log();
-        changed();
-    }
-
-    /** How loud the reading is, 0-100 % (this phone). */
-    public int readVolume() {
-        return prefs().getInt("callReadVolume", 100);
-    }
-
-    void setReadVolume(int pct) {
-        prefs().edit().putInt("callReadVolume", Math.max(5, Math.min(100, pct))).apply();
-    }
-
-    /** "Test" in the read-aloud settings: one sample sentence at the chosen volume, in this person's language. */
-    void testReadAloud() {
-        readAloud(pick("This is how their words will sound.", "त्यांचे शब्द असे ऐकू येतील."), true);
-    }
-
-    /** A reading is playing (its sound could reach the mic on the loudspeaker). */
-    private volatile boolean reading;
-
     /** "Wait longer before sending" (⋯ menu, this phone): slow or thoughtful speakers get cut less often. */
     public boolean waitLonger() {
         return prefs().getBoolean("callWaitLonger", false);
@@ -1804,99 +1780,15 @@ public final class CallSession {
         changed();
     }
 
-    /** Their real voice while a translation is read, 0-100 % (per chat, so per person; default 20 %). */
-    public int balance() {
-        return prefs().getInt("callBalance:" + chat, 20);
-    }
+    private boolean selfMuted;
+    private long selfMuteUntil;
+    /** mr122: their voice stays off this long after this person stops talking (so a word's tail isn't let through). */
+    static final long SELF_MUTE_HANGOVER_MS = 400;
 
-    void setBalance(int pct) {
-        prefs().edit().putInt("callBalance:" + chat, Math.max(0, Math.min(100, pct))).apply();
-    }
-
-    private void readAloud(String text) {
-        readAloud(text, false);
-    }
-
-    private void readAloud(String text, boolean test) {
-        if (text == null || text.trim().isEmpty() || !test && !readAloudOn() || ttsFailed || state != State.LIVE) return;
-        final boolean marathi = MyLanguage.isMarathi(app);
-        if (tts == null) {
-            tts = new TextToSpeech(app, status -> main.post(() -> {
-                ttsReady = status == TextToSpeech.SUCCESS;
-                if (!ttsReady) {
-                    ttsFailed = true;
-                    captionsNote = pick("This phone has no voice for reading aloud.", "या फोनवर मोठ्याने वाचण्यासाठी आवाज नाही.");
-                    changed();
-                    return;
-                }
-                // the call's own audio route (speaker, earpiece or headset)
-                tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
-                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                    public void onStart(String id) {
-                        reading = true;
-                        main.post(() -> duck(true));
-                    }
-
-                    public void onDone(String id) {
-                        main.post(() -> {
-                            reading = tts != null && tts.isSpeaking();
-                            duck(reading);
-                        });
-                    }
-
-                    @Override
-                    public void onError(String id) {
-                        reading = false;
-                        main.post(() -> duck(false));
-                    }
-                });
-                if (!test && !readAloudOn()) return;   // review B3: switched off while the voice was starting up
-                speak(text, marathi);
-            }));
-            return;
-        }
-        if (ttsReady) speak(text, marathi);
-    }
-
-    private void speak(String text, boolean marathi) {
-        if (tts == null || state != State.LIVE) return;
-        int r = tts.setLanguage(marathi ? new Locale("mr", "IN") : Locale.US);
-        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-            ttsFailed = true;
-            captionsNote = marathi ? pick("No Marathi voice on this phone for reading aloud.", "मोठ्याने वाचण्यासाठी या फोनवर मराठी आवाज नाही.")
-                    : pick("No English voice on this phone for reading aloud.", "मोठ्याने वाचण्यासाठी या फोनवर इंग्रजी आवाज नाही.");
-            changed();
-            return;
-        }
-        // ChatGPT build-12 review B3: read aloud only with a voice on the phone itself (Android's default voice can be an
-        // online one, which would send the words off the phone, even for someone on "offline only")
-        android.speech.tts.Voice offline = null;
+    /** Their voice's level: off while this person talks (mr122), else normal. */
+    private void applyVolume() {
         try {
-            Locale want = tts.getVoice() != null ? tts.getVoice().getLocale() : null;
-            for (android.speech.tts.Voice v : tts.getVoices()) {
-                if (v == null || v.isNetworkConnectionRequired() || v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
-                if (want != null && !v.getLocale().getLanguage().equals(want.getLanguage())) continue;
-                if (offline == null || v.getQuality() > offline.getQuality()) offline = v;
-            }
-        } catch (Throwable ignored) {
-        }
-        if (offline == null || tts.setVoice(offline) != TextToSpeech.SUCCESS) {
-            ttsFailed = true;
-            captionsNote = marathi ? pick("No Marathi voice installed on this phone for reading aloud.", "मोठ्याने वाचण्यासाठी या फोनवर मराठी आवाज इंस्टॉल नाही.")
-                    : pick("No English voice installed on this phone for reading aloud.", "मोठ्याने वाचण्यासाठी या फोनवर इंग्रजी आवाज इंस्टॉल नाही.");
-            changed();
-            return;
-        }
-        readAloudCount++;
-        android.os.Bundle params = new android.os.Bundle();
-        params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, readVolume() / 100f);
-        tts.speak(text, TextToSpeech.QUEUE_ADD, params, "cap" + readAloudCount);
-    }
-
-    private void duck(boolean on) {
-        try {
-            if (remoteAudio != null) remoteAudio.setVolume(on ? balance() / 100.0 : 1.0);   // WebRTC gain: 1.0 = normal
+            if (remoteAudio != null) remoteAudio.setVolume(selfMuted ? 0.0 : 1.0);   // WebRTC gain: 1.0 = normal
         } catch (Throwable ignored) {
         }
     }

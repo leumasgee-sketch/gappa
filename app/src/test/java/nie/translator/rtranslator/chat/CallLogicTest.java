@@ -42,28 +42,35 @@ public class CallLogicTest {
 
     @Test
     public void aSentenceThenAPauseIsOnePhrase() {
-        List<float[]> got = feed(quiet(500), tone(2000, 0.2f), quiet(1500));
+        List<float[]> got = feed(quiet(500), tone(2000, 0.2f), quiet(2000));
         assertEquals(1, got.size());
         double secs = got.get(0).length / (double) R;
         assertTrue("about 2 s of speech plus a little either side: " + secs, secs > 1.9 && secs < 2.9);
     }
 
     @Test
+    public void faintBackgroundSoundIsNotAPhrase() {
+        // mr122 (owner 12-20): a faint steady sound below the speech level isn't captioned
+        List<float[]> got = feed(quiet(300), tone(2000, 0.015f), quiet(2000));
+        assertEquals(0, got.size());
+    }
+
+    @Test
     public void shortGapsInsideASentenceDontCutIt() {
-        List<float[]> got = feed(quiet(300), tone(800, 0.2f), quiet(300), tone(800, 0.2f), quiet(1500));
+        List<float[]> got = feed(quiet(300), tone(800, 0.2f), quiet(300), tone(800, 0.2f), quiet(2000));
         assertEquals(1, got.size());
     }
 
     @Test
     public void twoSentencesWithAPauseAreTwoPhrases() {
-        List<float[]> got = feed(quiet(300), tone(1500, 0.2f), quiet(1500), tone(1500, 0.2f), quiet(1500));
+        List<float[]> got = feed(quiet(300), tone(1500, 0.2f), quiet(2000), tone(1500, 0.2f), quiet(2000));
         assertEquals(2, got.size());
     }
 
     @Test
     public void aThinkingPauseEarlyInASentenceDoesntCutIt() {
         // owner 12-19: slow, choppy speech was cut into pieces at 0.65 s pauses
-        List<float[]> got = feed(quiet(300), tone(1200, 0.2f), quiet(900), tone(1500, 0.2f), quiet(1500));
+        List<float[]> got = feed(quiet(300), tone(1200, 0.2f), quiet(900), tone(1500, 0.2f), quiet(2000));
         assertEquals(1, got.size());
     }
 

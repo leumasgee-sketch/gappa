@@ -92,7 +92,7 @@ public final class CultureViews {
             dir.setEllipsize(android.text.TextUtils.TruncateAt.END);
             head.addView(dir, Ui.weight());
             boolean hasText = m.getText() != null && !m.getText().trim().isEmpty();
-            if (message.isFinal() && hasText) {
+            if (message.isFinal() && hasText && !nie.translator.rtranslator.culture.Annotation.PENDING.equals(a.engine)) {   // mr122: no tag while translating
                 LinearLayout.LayoutParams tp = Ui.wrap();
                 tp.leftMargin = dp(hc, 8);
                 head.addView(Ui.tag(hc, "claude".equals(a.engine)), tp);
@@ -126,6 +126,8 @@ public final class CultureViews {
             }));
             extras.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
+        // mr122 (the owner): Claude's notes stay in view, under the translation
+        for (String n : a.claudeNotes) extras.addView(line(c, "💬 " + n, "#0D47A1"));
         // mr26: warnings stay in view; notes, scores, references and options go behind one "Details" tap
         for (int i = 0; i < a.warnings.size(); i++) {
             String w = a.warnings.get(i);

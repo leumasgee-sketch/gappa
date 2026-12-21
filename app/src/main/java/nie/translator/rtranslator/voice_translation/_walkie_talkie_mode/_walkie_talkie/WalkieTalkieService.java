@@ -99,6 +99,15 @@ public class WalkieTalkieService extends VoiceTranslationService {
     public void onCreate() {
         super.onCreate();
         running = this;   // mr46: Quick translate results also show on the main screen
+        // mr122 (Fire tablet 2 12-21: the first line after opening waited 13 s for the word lists; a realme tester's 7 s): load
+        // them as soon as the Translate screen's service starts, in the background, not on the first line
+        final android.content.Context appCtx = getApplicationContext();
+        new Thread(() -> {
+            try {
+                nie.translator.rtranslator.culture.CultureStore.get(appCtx);
+            } catch (Throwable ignored) {
+            }
+        }, "culture-preload").start();
         // mr19: passive listening is gone. The mic only records while a language button is used
         // (manual mode); the speaker starts muted as before (mr14), tap it to hear translations.
         isAudioMute = true;
@@ -115,6 +124,7 @@ public class WalkieTalkieService extends VoiceTranslationService {
             }
         }, "model-check").start();
         translator = ((Global) getApplication()).getTranslator();
+        if (translator != null) translator.preload();   // mr122: deferred with Claude on; this screen still runs it first
         speechRecognizer = ((Global) getApplication()).getSpeechRecognizer();
         clientHandler = new Handler(new Handler.Callback() {
             @Override
@@ -859,6 +869,24 @@ public class WalkieTalkieService extends VoiceTranslationService {
         return nie.translator.rtranslator.cloud.Router.claudeSource(p.approved, p.recognised, prepared);
     }
 
+    /** mr122: what a line shows while Claude is translating it. */
+    private String translatingText() {
+        return nie.translator.rtranslator.family.MyLanguage.pick(this, "Translating…", "भाषांतर करत आहे…");
+    }
+
+    /** mr122: the line's details while Claude is translating: nothing about the offline wording, no Claude/Offline tag yet. */
+    private static String pendingJson(String json) {
+        Annotation a = Annotation.fromJson(json);
+        a.warnings.clear();
+        a.warningsMarathi.clear();
+        a.notes.clear();
+        a.notesMarathi.clear();
+        a.options.clear();
+        a.romanTarget = "";
+        a.engine = Annotation.PENDING;
+        return a.toJson();
+    }
+
     private static String withWarning(String json, String warning) {
         Annotation a = Annotation.fromJson(json);
         a.warnings.add(warning);
@@ -914,7 +942,8 @@ public class WalkieTalkieService extends VoiceTranslationService {
             a.options.clear();
             a.romanTarget = nie.translator.rtranslator.culture.Romanizer.hasDevanagari(text) ? nie.translator.rtranslator.culture.Romanizer.romanize(text) : "";
             for (String f : r.flags) a.warnings.add("🚩 " + f);
-            for (String n : r.notes) a.notes.add(n);
+            a.claudeNotes.clear();
+            for (String n : r.notes) a.claudeNotes.add(n);   // mr122: in view, not behind Details
             // mr86: what Claude's version and (only if it differs) the offline one say, in the owner's language
             a.notes.add(check == null || check.isEmpty() ? nie.translator.rtranslator.family.MyLanguage.pick(this, "Claude's translation (same meaning as offline)", "Claude चे भाषांतर (ऑफलाइनसारखाच अर्थ)") : nie.translator.rtranslator.family.MyLanguage.pick(this, "Claude's translation.\n", "Claude चे भाषांतर.\n") + check);
             nie.translator.rtranslator.tools.History.upgrade(this, mainId(ask.id), ask.original, text, "Main screen · Claude", r.model, check);
@@ -1006,7 +1035,10 @@ public class WalkieTalkieService extends VoiceTranslationService {
             final String claudeWhy = isFinal && p != null && annotationJson != null && p.clipId == null && p.correctionType == null && p.fixedId < 0
                     ? nie.translator.rtranslator.cloud.Router.needsClaude(WalkieTalkieService.this, claudeSource, p.sourceMarathi, -1) : null;
             final String baseJson = annotationJson;
-            final String finalJson = claudeWhy == null ? annotationJson : withWarning(annotationJson, CHECKING_NOTE);
+            // mr122 (the offline wording changing into Claude's was confusing): while Claude is asked,
+            // the line shows only "Translating…"; the offline translation shows only if Claude fails or is too slow
+            final String finalJson = claudeWhy == null ? annotationJson : pendingJson(annotationJson);
+            final String onScreen = claudeWhy == null ? finalShown : translatingText();
             if (claudeWhy != null) claudeAsked.add(id);
             ((Global) getApplication()).getTTSLanguages(true, new Global.GetLocalesListListener() {
                 @Override
@@ -1014,7 +1046,7 @@ public class WalkieTalkieService extends VoiceTranslationService {
                     if (isFinal && claudeWhy == null && !nie.translator.rtranslator.family.Hide.stale(hideSession) && CustomLocale.containsLanguage(ttsLanguages, languageOfText)) {
                         speak(finalShown, languageOfText);
                     }
-                    postMessage(textToTranslate, finalShown, finalJson, id, isFinal, claudeWhy != null, hideSession);
+                    postMessage(textToTranslate, onScreen, finalShown, finalJson, id, isFinal, claudeWhy != null, hideSession);
                     if (isFinal && (tts == null || !CustomLocale.containsLanguage(ttsLanguages, languageOfText) || !tts.isActive() || isAudioMute)) {
                         restartMicIfNeeded();
                     }
@@ -1022,7 +1054,7 @@ public class WalkieTalkieService extends VoiceTranslationService {
 
                 @Override
                 public void onFailure(int[] reasons, long value) {
-                    postMessage(textToTranslate, finalShown, finalJson, id, isFinal, claudeWhy != null, hideSession);
+                    postMessage(textToTranslate, onScreen, finalShown, finalJson, id, isFinal, claudeWhy != null, hideSession);
                     restartMicIfNeeded();
                 }
             });
@@ -1031,7 +1063,7 @@ public class WalkieTalkieService extends VoiceTranslationService {
                 now.hideSession = hideSession;
                 askClaude(now, claudeWhy, true);
             }
-            if (isFinal && finalAnnotation != null && CultureStore.get(WalkieTalkieService.this).roundTripEnabled()) {
+            if (isFinal && claudeWhy == null && finalAnnotation != null && CultureStore.get(WalkieTalkieService.this).roundTripEnabled()) {   // mr122: not while Claude translates it
                 final ClaudeAsk later = p != null && p.clipId == null && p.correctionType == null && p.fixedId < 0
                         ? new ClaudeAsk(claudeSource, p.sourceMarathi, p.fromSpeech, sourceIsFirst, textToTranslate, finalShown, baseJson, id, languageOfText) : null;
                 if (later != null) later.hideSession = hideSession;
@@ -1040,15 +1072,16 @@ public class WalkieTalkieService extends VoiceTranslationService {
         }
 
         private void postMessage(String original, String translation, String json, long id, boolean isFinal, boolean claudeComing) {
-            postMessage(original, translation, json, id, isFinal, claudeComing, nie.translator.rtranslator.family.Hide.session());
+            postMessage(original, translation, translation, json, id, isFinal, claudeComing, nie.translator.rtranslator.family.Hide.session());
         }
 
-        private void postMessage(String original, String translation, String json, long id, boolean isFinal, boolean claudeComing, int startedIn) {
+        /** mr122: translation = what the screen shows now ("Translating…" while Claude is asked); offline = what History keeps until Claude's arrives. */
+        private void postMessage(String original, String translation, String offline, String json, long id, boolean isFinal, boolean claudeComing, int startedIn) {
             if (nie.translator.rtranslator.family.Hide.stale(startedIn)) return;   // the voice list answered after Hide was switched
             if (isFinal && loggedIds.add(id)) {   // mr46: running transcript
                 boolean mr = sourceIsFirst == firstIsMarathi();
                 if (!nie.translator.rtranslator.family.Hide.on())   // mr112: Hide keeps nothing in History
-                    nie.translator.rtranslator.tools.History.add(WalkieTalkieService.this, mainId(id), mr ? "mr" : "en", mr ? "en" : "mr", original, translation, "Main screen · offline", "", claudeComing);
+                    nie.translator.rtranslator.tools.History.add(WalkieTalkieService.this, mainId(id), mr ? "mr" : "en", mr ? "en" : "mr", original, offline, "Main screen · offline", "", claudeComing);
             }
             Message m = new Message(original, translation);
             m.setAnnotation(json);

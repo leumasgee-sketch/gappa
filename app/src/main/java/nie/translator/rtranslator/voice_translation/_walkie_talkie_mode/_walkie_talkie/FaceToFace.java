@@ -44,6 +44,7 @@ public class FaceToFace {
     private final LinearLayout overlay;
     private final TextView marathiText, marathiSmall, englishText, englishSmall;
     private final TextView marathiMic, englishMic;
+    private final TextView ownerNotes;   // mr122: Claude's notes, on the owner's half
     private boolean marathiOn, englishOn;
     private long startedAt;
     private View navBar;
@@ -75,6 +76,9 @@ public class FaceToFace {
         englishText = bigText(c);
         englishSmall = smallText(c);
         englishMic = micButton(c);
+        ownerNotes = smallText(c);
+        ownerNotes.setTextColor(0xFF0D47A1);
+        ownerNotes.setVisibility(View.GONE);
         paint(marathiMic, true, false);
         paint(englishMic, false, false);
 
@@ -83,8 +87,8 @@ public class FaceToFace {
         close.setPadding(dp(c, 18), dp(c, 18), dp(c, 18), dp(c, 18));
         close.setOnClickListener(v -> close());
 
-        LinearLayout marathiHalf = half(c, Ui.MARI_TINT, marathiText, marathiSmall, marathiMic, ownerMarathi ? close : null);
-        LinearLayout englishHalf = half(c, Ui.TEAL_TINT, englishText, englishSmall, englishMic, ownerMarathi ? null : close);
+        LinearLayout marathiHalf = half(c, Ui.MARI_TINT, marathiText, marathiSmall, ownerMarathi ? ownerNotes : null, marathiMic, ownerMarathi ? close : null);
+        LinearLayout englishHalf = half(c, Ui.TEAL_TINT, englishText, englishSmall, ownerMarathi ? null : ownerNotes, englishMic, ownerMarathi ? null : close);
         LinearLayout far = ownerMarathi ? englishHalf : marathiHalf, near = ownerMarathi ? marathiHalf : englishHalf;
         far.setRotation(180f);
 
@@ -140,6 +144,12 @@ public class FaceToFace {
         // the English speaker can read the Marathi aloud from the romanised line
         englishSmall.setText(roman && !marathi.isEmpty() ? Romanizer.romanize(marathi) : "");
         englishSmall.setVisibility(roman ? View.VISIBLE : View.GONE);
+        // mr122 (the owner): Claude's notes for the phone's owner
+        nie.translator.rtranslator.culture.Annotation a = nie.translator.rtranslator.culture.Annotation.fromJson(message.getMessage().getAnnotation());
+        StringBuilder nb = new StringBuilder();
+        if (a != null) for (String n : a.claudeNotes) nb.append(nb.length() > 0 ? "\n" : "").append("💬 ").append(n);
+        ownerNotes.setText(nb);
+        ownerNotes.setVisibility(nb.length() > 0 ? View.VISIBLE : View.GONE);
         // recognition has ended for this utterance
         setMarathi(false, false);
         setEnglish(false, false);
@@ -188,7 +198,7 @@ public class FaceToFace {
         b.setContentDescription(on ? (marathi ? "थांबा" : "Stop") : (marathi ? "मराठीत बोला" : "Speak English"));
     }
 
-    private static LinearLayout half(Context c, int color, TextView big, TextView small, TextView mic, View close) {
+    private static LinearLayout half(Context c, int color, TextView big, TextView small, TextView notes, TextView mic, View close) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setBackgroundColor(color);
@@ -199,6 +209,7 @@ public class FaceToFace {
         t.setOrientation(LinearLayout.VERTICAL);
         t.addView(big);
         t.addView(small);
+        if (notes != null) t.addView(notes);
         s.addView(t);
         l.addView(s, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout buttons = new LinearLayout(c);

@@ -599,7 +599,7 @@ public class ChatActivity extends Activity {
                 boolean translatedOk = res != null && res.text != null && !res.text.trim().isEmpty();
                 // mr112 (F6): "Check before sending" is on for everyone unless switched off in Settings. Off: a good
                 // translation goes straight out. A failed translation always asks.
-                if (translatedOk && !prefs().getBoolean(PREF_CHECK, true)) {
+                if (translatedOk && !prefs().getBoolean(PREF_CHECK, false)) {
                     if (Chat.send(app, toChat, text, lang, res.text.trim(), res.route, res.rowsFor(res.text))) {
                         sent(toChat, body, wasCorrection);
                     } else notSaved();
