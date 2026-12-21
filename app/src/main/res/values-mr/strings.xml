@@ -107,7 +107,7 @@
     <string name="preference_title_notify_groups">गट चॅट्ससुद्धा</string>
     <string name="preference_description_notify_groups">बंद: गटातील संदेशांचे भाषांतर होत नाही (गटांमध्ये लांब फॉरवर्ड्स खूप असतात). वरच्या यादीत नाव असलेल्या गटाचे भाषांतर तरीही होते.</string>
     <string name="notify_access_title">WhatsApp भाषांतर तुमचे संदेश कसे वापरते</string>
-    <string name="notify_access_message">हे ॲप या फोनवर WhatsApp ने दाखवलेल्या सूचना वाचते, म्हणजे तुमच्या चॅटमधले संदेश भाषांतरित करता येतात. ग्रुप चॅट वगळले जातात, Settings मध्ये नाव दिल्याशिवाय.\n\n• संदेशांचे भाषांतर Claude ऑनलाइन करतो, आणि इंटरनेट नसताना या फोनवर होते.\n• Claude साठी संदेशाचा मजकूर आणि संदर्भासाठी त्या चॅटचे शेवटचे काही संदेश भाषांतरासाठी Anthropic च्या Claude कडे पाठवले जातात. कुटुंबाचा relay ते फक्त पुढे पाठवतो, ठेवत नाही.\n• सूचनांमधले बाकी काहीही वाचले, ठेवले किंवा पाठवले जात नाही.\n\nसहमत असाल तर दाबा, मग पुढच्या स्क्रीनवर \"Gappa: WhatsApp translations\" चालू करा.\n\nAndroid ने \"restricted setting\" असे सांगितले तर: Gappa ची App info उघडा, ⋮ मेनू दाबा, \"Allow restricted settings\" निवडा, मग परत येऊन पुन्हा चालू करा.</string>
+    <string name="notify_access_message">हे ॲप या फोनवर WhatsApp ने दाखवलेल्या सूचना वाचते, म्हणजे तुमच्या चॅटमधले संदेश भाषांतरित करता येतात. ग्रुप चॅट वगळले जातात, Settings मध्ये नाव दिल्याशिवाय.\n\n• संदेशांचे भाषांतर Claude ऑनलाइन करतो, आणि इंटरनेट नसताना या फोनवर होते.\n• Claude साठी संदेशाचा मजकूर आणि संदर्भासाठी त्या चॅटचे शेवटचे काही संदेश भाषांतरासाठी Anthropic च्या Claude कडे पाठवले जातात. तुमचा गट relay वापरत असेल, तर तो ते फक्त पुढे पाठवतो, ठेवत नाही.\n• सूचनांमधले बाकी काहीही वाचले, ठेवले किंवा पाठवले जात नाही.\n\nसहमत असाल तर दाबा, मग पुढच्या स्क्रीनवर \"Gappa: WhatsApp translations\" चालू करा.\n\nAndroid ने \"restricted setting\" असे सांगितले तर: Gappa ची App info उघडा, ⋮ मेनू दाबा, \"Allow restricted settings\" निवडा, मग परत येऊन पुन्हा चालू करा.</string>
     <string name="notify_access_open">सहमत, उघडा</string>
     <string name="notify_access_app_info">App info</string>
     <string name="notify_access_on">चालू: WhatsApp च्या सूचना वाचता येतात</string>
@@ -257,7 +257,7 @@
     <string name="pf_model_update">मॉडेल अपडेट तपासा</string>
     <string name="pf_claude_header">Claude मोड</string>
     <string name="pf_claude_on">Claude वापरा</string>
-    <string name="pf_claude_on_desc">गप्पा, WhatsApp संदेश, उत्तरे आणि भाषांतर Claude कडे जाते. नेटवर्क नसेल तेव्हा फोनचा स्वतःचा अनुवादक काम करतो. कुटुंब कोड किंवा की लागते.</string>
+    <string name="pf_claude_on_desc">WhatsApp संदेश, उत्तरे आणि भाषांतर (आणि गट relay असल्यास गप्पा) Claude कडे जाते. नेटवर्क नसेल तेव्हा फोनचा स्वतःचा अनुवादक काम करतो. तुमची स्वतःची API की लागते, किंवा गट relay असल्यास गट कोड.</string>
     <string name="pf_claude_key">Claude की किंवा कुटुंब कोड</string>
     <string name="pf_claude_key_desc">platform.claude.com वरची की, किंवा ॲडमिनकडून मिळालेला कुटुंब कोड (rtf- ने सुरू होणारा) पेस्ट करा. तो या फोनवर सुरक्षित (एन्क्रिप्ट) ठेवला जातो. की फक्त Anthropic कडे जाते; कुटुंब कोड फक्त कुटुंबाच्या relay कडे. काढून टाकायला clear लिहा.</string>
     <string name="pf_relay">कुटुंब relay पत्ता</string>
@@ -333,5 +333,5 @@
     <string name="pf_offline_only">फक्त ऑफलाइन भाषांतर</string>
     <string name="pf_offline_only_desc">बंद: संदेशांचे भाषांतर Claude ऑनलाइन करतो, आणि इंटरनेट नसताना या फोनवर होते. चालू: भाषांतरासाठी काहीही पाठवले जात नाही, आणि भाषांतर कमी अचूक असते.</string>
     <string name="pf_run_setup_again">सेटअप पुन्हा करा</string>
-    <string name="pf_run_setup_again_summary">सुरुवातीपासून सर्व सेटअप स्क्रीन. तुमच्या गप्पा, कुटुंब कोड आणि अनुवादक फाइल्स तशाच राहतात.</string>
+    <string name="pf_run_setup_again_summary">सुरुवातीपासून सर्व सेटअप स्क्रीन. तुमची सेटिंग्ज, इतिहास, की आणि अनुवादक फाइल्स तशाच राहतात.</string>
 </resources>

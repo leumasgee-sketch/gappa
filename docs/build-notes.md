@@ -1,5 +1,18 @@
 # Build notes
 
+## 1.0.1 (versionCode 2), 2026-12-21
+
+**What changed:** fixes from the 1.0.0 test on a 3 GB Fire tablet (GitHub pack download 4.5 min + 3 min unpack; both translation directions offline: passed). See CHANGELOG.md.
+
+- `family/NoRelay.java` (+ `NoRelayTest`): rules for phones without a group relay: which Settings rows hide (`claudeAccessRequest` always; `shareLogs`, `shareTraining`, `shareChatTraining`, `shareVoice` only while off) and that the battery step can be skipped right away.
+- `SetupActivity`: battery step optional with "Skip for now" (no relay); no-relay wording on the battery step, the tests step and the last screen (Chats line only when the Chats tab exists, `NavBar.chats`).
+- `SettingsFragment`: `applyAdvanced` also applies `NoRelay`; without a relay the key, relay-address and logs rows are relabelled ("Claude API key", "Group relay address (optional)", "Share logs").
+- Strings (en + mr): WhatsApp access notice, Claude mode description and "Run setup again" no longer assume a family relay.
+
+**How to build:** as 1.0.0. Release: push tag `v1.0.1` (release.yml). Model pack unchanged (packs-public-v1).
+
+**Tested:** 147 unit tests pass; release Java compile passes. Not yet checked on a device (needs an APK build).
+
 ## 1.0.0 (versionCode 1), 2026-12-20
 
 **What changed:** first public build. See [CHANGELOG.md](../CHANGELOG.md). It came from the private app at 2.1.5-mr.120 with:

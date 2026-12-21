@@ -245,6 +245,27 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         // change microphone sensibility initialization
         // mr43 (restored in mr46: mr44 cut it with the Gemini block by mistake): Claude API key, kept only in encrypted storage (ClaudeKey), never shown back in full
         final androidx.preference.EditTextPreference claudeKey = findPreference("claudeKeyEntry");
+        // public 1.0.1: without a group relay there are no family codes, so the rows say what they are here
+        if (!nie.translator.rtranslator.family.Group.hasRelay(activity)) {
+            boolean mr = nie.translator.rtranslator.family.MyLanguage.isMarathi(activity);
+            if (claudeKey != null) {
+                claudeKey.setTitle(mr ? "Claude API की" : "Claude API key");
+                claudeKey.setDialogMessage(mr ? "platform.claude.com (API keys) वरची की पेस्ट करा. ती या फोनवर एनक्रिप्ट करून ठेवली जाते आणि फक्त Anthropic कडे जाते. काढण्यासाठी clear लिहा."
+                        : "Paste the key from platform.claude.com (API keys). It is stored encrypted on this phone and goes only to Anthropic. Type clear to remove it.");
+            }
+            androidx.preference.EditTextPreference relayRow = findPreference("claudeRelayUrl");
+            if (relayRow != null) {
+                relayRow.setTitle(mr ? "गट relay पत्ता (ऐच्छिक)" : "Group relay address (optional)");
+                relayRow.setDialogMessage(mr ? "फक्त तुम्ही स्वतःचा relay चालवत असाल तर (relay/README.md). relay नसेल तर रिकामे ठेवा."
+                        : "Only if you run your own relay (see relay/README.md in the project). Leave empty for no relay.");
+            }
+            androidx.preference.Preference logsRow = findPreference("sendLogs");
+            if (logsRow != null) {
+                logsRow.setTitle(mr ? "लॉग शेअर करा" : "Share logs");
+                logsRow.setSummary(mr ? "या फोनच्या लॉगची zip बनवते आणि शेअर मेनू उघडते. आपोआप काहीही अपलोड होत नाही."
+                        : "Makes a zip of this phone's logs and opens the share menu. Nothing is uploaded by itself.");
+            }
+        }
         if (claudeKey != null) {
             claudeKey.setOnBindEditTextListener(editText -> {
                 editText.setText("");
@@ -420,6 +441,15 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         for (String k : ADVANCED) {
             Preference p = findPreference(k);
             if (p != null) p.setVisible(show);
+        }
+        // public 1.0.1: without a group relay, rows that only work through one are hidden (NoRelay)
+        final android.content.Context ctx = getContext();
+        if (ctx != null) {
+            final android.content.SharedPreferences sp = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx);
+            for (String k : nie.translator.rtranslator.family.NoRelay.settingsToHide(nie.translator.rtranslator.family.Group.hasRelay(ctx), key -> sp.getBoolean(key, false))) {
+                Preference p = findPreference(k);
+                if (p != null) p.setVisible(false);
+            }
         }
         androidx.preference.PreferenceScreen screen = getPreferenceScreen();
         if (screen == null) return;

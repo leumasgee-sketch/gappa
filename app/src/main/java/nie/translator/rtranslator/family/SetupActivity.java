@@ -987,8 +987,10 @@ public class SetupActivity extends Activity implements ModelDownload.Listener {
                 "ऑफलाइन भाषांतरकार अजून डाउनलोड होत आहे. ते पूर्ण होईपर्यंत गप्पाला भाषांतरासाठी इंटरनेट लागते आणि बोलणे ऐकता येत नाही. पूर्ण होईपर्यंत गप्पा आठवण करून देईल."), 17, true, WARN);
         boolean wa = prefs().getBoolean(WhatsAppNotificationService.PREF_ON, false);
         String mine = MyLanguage.isMarathi(this) ? "मराठी" : "English";
-        text(t("Chats: message your family inside Gappa. Each message arrives in the reader's language.\n\nTranslate: tap the " + mine + " button, speak, then tap it again. Or write in the box and tap the arrow.\n\nListen reads a translation out loud, Slowly reads it slowly.",
-                "चॅट: गप्पामध्येच कुटुंबाला संदेश पाठवा. प्रत्येक संदेश वाचणाऱ्याच्या भाषेत पोहोचतो.\n\nभाषांतर: " + mine + " बटण दाबा, बोला, आणि तेच बटण पुन्हा दाबा. किंवा चौकटीत लिहा आणि बाण दाबा.\n\n\"ऐका\" दाबले की भाषांतर ऐकू येते, \"हळू\" दाबले की हळू."), 18, false, TEXT);
+        String chats = nie.translator.rtranslator.tools.NavBar.chats(this) ? t("Chats: message your family inside Gappa. Each message arrives in the reader's language.\n\n",
+                "चॅट: गप्पामध्येच कुटुंबाला संदेश पाठवा. प्रत्येक संदेश वाचणाऱ्याच्या भाषेत पोहोचतो.\n\n") : "";
+        text(chats + t("Translate: tap the " + mine + " button, speak, then tap it again. Or write in the box and tap the arrow.\n\nListen reads a translation out loud, Slowly reads it slowly.",
+                "भाषांतर: " + mine + " बटण दाबा, बोला, आणि तेच बटण पुन्हा दाबा. किंवा चौकटीत लिहा आणि बाण दाबा.\n\n\"ऐका\" दाबले की भाषांतर ऐकू येते, \"हळू\" दाबले की हळू."), 18, false, TEXT);
         if (wa) text(t("WhatsApp: messages in the other language get a translated notification from Gappa. Tap \"Reply\" on it to answer in your language.",
                 "WhatsApp: दुसऱ्या भाषेतील संदेशांची गप्पाकडून भाषांतरासह सूचना येते. तुमच्या भाषेत उत्तर देण्यासाठी त्यावरचे \"उत्तर\" दाबा."), 17, false, TEXT);
         text(t("The tour is always in ⋮ › How to use Gappa.", "ही माहिती नेहमी ⋮ › गप्पा कसे वापरायचे मध्ये आहे."), 15, false, MUTED);
@@ -1025,8 +1027,11 @@ public class SetupActivity extends Activity implements ModelDownload.Listener {
             nextRow(true);
             return;
         }
-        text(t("To save battery, many phones stop apps in the background. Then family messages and calls arrive late, WhatsApp messages stop being translated and downloads stop.",
+        boolean relay = Group.hasRelay(this);
+        if (relay) text(t("To save battery, many phones stop apps in the background. Then family messages and calls arrive late, WhatsApp messages stop being translated and downloads stop.",
                 "बॅटरी वाचवण्यासाठी अनेक फोन पार्श्वभूमीतील ॲप्स बंद करतात. मग घरच्यांचे संदेश आणि कॉल उशिरा येतात, WhatsApp संदेशांचे भाषांतर आणि डाउनलोड थांबतात."), 16, false, MUTED);
+        else text(t("To save battery, many phones stop apps in the background. Then WhatsApp messages stop being translated and the model download pauses. This step is optional.",
+                "बॅटरी वाचवण्यासाठी अनेक फोन पार्श्वभूमीतील ॲप्स बंद करतात. मग WhatsApp संदेशांचे भाषांतर थांबते आणि मॉडेल डाउनलोड थांबते. ही पायरी ऐच्छिक आहे."), 16, false, MUTED);
         text(t("1. Tap the button below.\n2. Tap \"Battery\" (or \"App battery usage\").\n3. Choose \"Unrestricted\" (or \"No restrictions\" / \"Don't optimise\").\n4. Come back here.",
                 "1. खालचे बटण दाबा.\n2. \"Battery\" (बॅटरी) दाबा.\n3. \"Unrestricted\" (किंवा \"No restrictions\" / \"Don't optimise\") निवडा.\n4. इथे परत या."), 18, true, TEXT);
         text(t("Redmi / Xiaomi / Poco: on the same screen also switch on \"Autostart\".", "Redmi / Xiaomi / Poco: त्याच स्क्रीनवर \"Autostart\" पण चालू करा."), 15, false, MUTED);
@@ -1034,6 +1039,13 @@ public class SetupActivity extends Activity implements ModelDownload.Listener {
             batteryOpened = true;
             openAppInfo();
         });
+        if (NoRelay.batterySkipRightAway(relay) && !batteryOpened) {
+            // public 1.0.1: nobody may get stuck here (the Fire tablet test needed adb to get past this screen)
+            button(t("Skip for now", "आत्ता वगळा"), false).setOnClickListener(v -> {
+                new Diagnostics.Row("setup").note("battery step skipped").log();
+                next();
+            });
+        }
         if (batteryOpened) {
             text(t("Not changed yet. Try again, or if your phone has no such setting, continue.", "अजून बदलले नाही. पुन्हा प्रयत्न करा, किंवा तुमच्या फोनवर असे सेटिंग नसेल तर पुढे जा."), 15, false, WARN);
             button(t("My phone doesn't have this, continue", "माझ्या फोनवर हे नाही, पुढे जा"), false).setOnClickListener(v -> {
@@ -1095,8 +1107,9 @@ public class SetupActivity extends Activity implements ModelDownload.Listener {
         boolean ready = micHeard && testNotifTapped;
         if (!ready && (micTried || notifTried)) {
             // mr99: a test that doesn't pass must never trap anyone; Gappa still works, the test only checks the phone
-            text(t("Stuck? You can skip the tests. Gappa works anyway; the admin sees in the logs that they were skipped.",
+            if (Group.hasRelay(this)) text(t("Stuck? You can skip the tests. Gappa works anyway; the admin sees in the logs that they were skipped.",
                     "अडकलात? चाचण्या वगळू शकता. गप्पा तरीही चालेल; चाचण्या वगळल्या हे ॲडमिनना लॉगमध्ये दिसेल."), 15, false, MUTED);
+            else text(t("Stuck? You can skip the tests. Gappa works anyway.", "अडकलात? चाचण्या वगळू शकता. गप्पा तरीही चालेल."), 15, false, MUTED);
             button(t("Skip the tests", "चाचण्या वगळा"), false).setOnClickListener(v -> {
                 new Diagnostics.Row("setup").note("tests skipped: mic " + micHeard + ", notification " + testNotifTapped
                         + ", notifications on " + notificationsOn()).log();

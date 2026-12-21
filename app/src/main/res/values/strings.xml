@@ -261,7 +261,7 @@
     <string name="preference_description_notify_groups">Off: group messages are not translated (groups are full of long forwards). A group named in the list above is still translated.</string>
     <string name="notify_listener_label">Gappa: WhatsApp translations</string>
     <string name="notify_access_title">How WhatsApp translation uses your messages</string>
-    <string name="notify_access_message">This app reads the notifications WhatsApp shows on this phone, so it can translate messages from your chats. Group chats are skipped unless you name them in Settings.\n\n• Messages are translated online by Claude, and on this phone when there is no connection.\n• For Claude, the message text and the last few messages of that chat (for context) are sent to Anthropic\'s Claude to translate them. The family relay passes them on without keeping them.\n• Nothing else in your notifications is read, kept or shared.\n\nTap Agree, then on the next screen turn on \"Gappa: WhatsApp translations\".\n\nIf Android says it is a restricted setting: open App info for Gappa, tap the ⋮ menu, choose \"Allow restricted settings\", then come back and switch this on again.</string>
+    <string name="notify_access_message">This app reads the notifications WhatsApp shows on this phone, so it can translate messages from your chats. Group chats are skipped unless you name them in Settings.\n\n• Messages are translated online by Claude, and on this phone when there is no connection.\n• For Claude, the message text and the last few messages of that chat (for context) are sent to Anthropic\'s Claude to translate them. If your group runs a relay, it passes them on without keeping them.\n• Nothing else in your notifications is read, kept or shared.\n\nTap Agree, then on the next screen turn on \"Gappa: WhatsApp translations\".\n\nIf Android says it is a restricted setting: open App info for Gappa, tap the ⋮ menu, choose \"Allow restricted settings\", then come back and switch this on again.</string>
     <string name="notify_access_open">Agree and open</string>
     <string name="notify_access_app_info">App info</string>
     <string name="notify_access_on">On: WhatsApp notifications can be read</string>
@@ -373,7 +373,7 @@
     <string name="pf_model_update">Check for model update</string>
     <string name="pf_claude_header">Claude mode</string>
     <string name="pf_claude_on">Use Claude</string>
-    <string name="pf_claude_on_desc">Chats, WhatsApp messages, replies and Translate go to Claude. Without signal the phone\'s own translator steps in. Needs a family code or an API key.</string>
+    <string name="pf_claude_on_desc">WhatsApp messages, replies and Translate (and Chats, with a group relay) go to Claude. Without signal the phone\'s own translator steps in. Needs your own API key, or a group code if your group runs a relay.</string>
     <string name="pf_claude_key">Claude API key or family code</string>
     <string name="pf_claude_key_desc">Paste the key from platform.claude.com (API keys), or a group code (starts with rtf-) from your group admin. It is stored encrypted on this phone. A key goes only to Anthropic; a family code goes only to the family relay. Type clear to remove it.</string>
     <string name="pf_relay">Family relay address</string>
@@ -430,5 +430,5 @@
     <string name="pf_offline_only">Translate offline only</string>
     <string name="pf_offline_only_desc">Off: messages are translated online by Claude, and on this phone when there is no connection. On: nothing is sent for translation, and translations are rougher.</string>
     <string name="pf_run_setup_again">Run setup again</string>
-    <string name="pf_run_setup_again_summary">Every setup screen from the start. Your chats, family code and translator files stay.</string>
+    <string name="pf_run_setup_again_summary">Every setup screen from the start. Your settings, history, key and translator files stay.</string>
 </resources>
