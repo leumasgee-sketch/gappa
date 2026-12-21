@@ -64,11 +64,10 @@ public final class Panel {
                 sw.setChecked(o.on);
                 sw.setClickable(false);   // the whole card is the button
                 sw.setFocusable(false);
-                sw.setThumbTintList(new android.content.res.ColorStateList(
-                        new int[][]{{android.R.attr.state_checked}, {}}, new int[]{Ui.TEAL, 0xFFFFFFFF}));
-                sw.setTrackTintList(new android.content.res.ColorStateList(
-                        new int[][]{{android.R.attr.state_checked}, {}}, new int[]{Ui.TEAL_TINT, Ui.LINE}));
-                card.addView(sw, Ui.wrap());
+                Ui.styleSwitch(sw);
+                LinearLayout.LayoutParams swp = Ui.wrap();
+                swp.leftMargin = dp(a, 8);
+                card.addView(sw, swp);
                 card.setContentDescription(o.label + ", " + (o.on ? MyLanguage.pick(a, "on", "चालू") : MyLanguage.pick(a, "off", "बंद")));
             }
             card.setOnClickListener(v -> {

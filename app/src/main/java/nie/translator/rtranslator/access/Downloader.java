@@ -16,6 +16,7 @@
 
 package nie.translator.rtranslator.access;
 
+import nie.translator.rtranslator.R;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -37,7 +38,7 @@ public class Downloader{
         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url)).
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE).
                 setDestinationInExternalFilesDir(context,null, filename).
-                setTitle("Gappa - "+filename);
+                setTitle(context.getString(R.string.app_name) + " - " + filename);
         return downloadManager.enqueue(request);
     }
 

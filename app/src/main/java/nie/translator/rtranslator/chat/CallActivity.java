@@ -455,6 +455,35 @@ public class CallActivity extends Activity {
         root.setOnClickListener(v -> poke());
         remoteView.setOnClickListener(v -> poke());
         setContentView(root);
+        applyOrientation(getResources().getConfiguration());
+    }
+
+    /**
+     * mr121 (tablets in landscape): sideways, the captions get bigger text and a nearly solid dark band,
+     * and the small lines (status, my line, chips) get larger and brighter, so they read from arm's length over video.
+     */
+    private void applyOrientation(android.content.res.Configuration c) {
+        boolean wide = c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        theirMain.setTextSize(wide ? 32 : 24);
+        theirMain.setBackground(Ui.round(this, wide ? 0xEB000000 : 0xB3000000, 14));
+        theirMain.setPadding(dp(wide ? 20 : 14), dp(wide ? 12 : 8), dp(wide ? 20 : 14), dp(wide ? 12 : 8));
+        mineView.setTextSize(wide ? 19 : 14);
+        mineView.setTextColor(wide ? Ui.WHITE : 0xFFDDE6E4);
+        mineView.setShadowLayer(wide ? 6 : 4, 0, 1, 0xFF000000);
+        statusView.setTextSize(wide ? 19 : Ui.SMALL);
+        statusView.setTextColor(wide ? Ui.WHITE : 0xFFDDE6E4);
+        nameView.setTextSize(wide ? 26 : 22);
+        noteView.setTextSize(wide ? 18 : Ui.SMALL);
+        for (TextView chip : new TextView[]{theyTalkView, turnView, nudgeView, overlapView, carefulView, levelView})
+            chip.setTextSize(wide ? 19 : 15);
+        top.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{wide ? 0xCC000000 : 0x99000000, 0x00000000}));
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (theirMain != null) applyOrientation(c);
     }
 
     /** One of the five equal button slots; the button sits centred in it. */
@@ -489,11 +518,56 @@ public class CallActivity extends Activity {
         boolean incomingWaiting = st == CallSession.State.RINGING_IN && !begun;
         boolean hide = s.video() && st == CallSession.State.LIVE && !s.holdMode() && !Ui.talkBackOn(this)
                 && SystemClock.elapsedRealtime() - lastTouch > CHROME_MS;
-        boolean show = !incomingWaiting && st != CallSession.State.ENDED && !hide;
+        boolean show = !incomingWaiting && st != CallSession.State.ENDED && !hide && !inPip;
+        if (inPip) {   // mr121: the small window shows only their video / their words
+            controls.setVisibility(View.GONE);
+            top.setVisibility(View.GONE);
+            return;
+        }
         if ((controls.getVisibility() == View.VISIBLE) != show) {
             controls.setVisibility(show ? View.VISIBLE : View.GONE);
             top.setVisibility(show || st != CallSession.State.LIVE ? View.VISIBLE : View.GONE);
         }
+    }
+
+    // ------------------------------------------------------------------------------------------- small window (mr121)
+
+    /**
+     * mr121 (stress test: a 3 GB tablet killed Gappa mid-call when Chrome came to the front, because a foreground
+     * service alone ranks below a visible app): leaving a live call shrinks it to a small floating window
+     * (picture-in-picture), like WhatsApp. A visible window keeps the call far safer from Android's low-memory killer,
+     * and the person still sees their video or words. Phones without picture-in-picture keep the old behaviour
+     * (green Return-to-call strip + ongoing notification).
+     */
+    private boolean inPip;
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        enterSmallWindow();
+    }
+
+    private void enterSmallWindow() {
+        if (Build.VERSION.SDK_INT < 26 || s == null || isFinishing()) return;
+        CallSession.State st = s.state();
+        if (st != CallSession.State.LIVE && st != CallSession.State.CONNECTING) return;
+        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return;
+        try {
+            android.app.PictureInPictureParams.Builder b = new android.app.PictureInPictureParams.Builder()
+                    .setAspectRatio(new android.util.Rational(3, 4));
+            enterPictureInPictureMode(b.build());
+        } catch (Throwable e) {   // turned off for Gappa in Settings, or the phone refuses
+            new nie.translator.rtranslator.tools.Diagnostics.Row("call").note("small window refused: " + e.getClass().getSimpleName()).log();
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean pip, android.content.res.Configuration config) {
+        super.onPictureInPictureModeChanged(pip, config);
+        inPip = pip;
+        new nie.translator.rtranslator.tools.Diagnostics.Row("call").note(pip ? "call in small window" : "call back to full screen").log();
+        if (!pip) poke();
+        refresh();
     }
 
     @Override
@@ -592,7 +666,7 @@ public class CallActivity extends Activity {
         }
         boolean video = s.video();
         localView.setMirror(s.frontCamera());
-        localView.setVisibility(video && !s.cameraOff() && st != CallSession.State.ENDED ? View.VISIBLE : View.GONE);
+        localView.setVisibility(!inPip && video && !s.cameraOff() && st != CallSession.State.ENDED ? View.VISIBLE : View.GONE);
         boolean theirs = s.showTheirVideo() && st == CallSession.State.LIVE;
         remoteView.setVisibility(theirs ? View.VISIBLE : View.INVISIBLE);
         bigInitial.setVisibility(theirs ? View.GONE : View.VISIBLE);
@@ -660,7 +734,7 @@ public class CallActivity extends Activity {
         else if (!mine.read) status = t("Your words: sent", "तुमचे शब्द: पाठवले");
         else if (SystemClock.elapsedRealtime() - mine.saidAt < 20_000) status = t("Your words: ✓ shown", "तुमचे शब्द: ✓ दाखवले");
         mineView.setText(status);
-        mineView.setVisibility(status.isEmpty() ? View.GONE : View.VISIBLE);
+        mineView.setVisibility(inPip || status.isEmpty() ? View.GONE : View.VISIBLE);
         noteView.setText(s.note());
         noteView.setVisibility(s.note().isEmpty() ? View.GONE : View.VISIBLE);
     }
@@ -834,9 +908,10 @@ public class CallActivity extends Activity {
         on.setTextSize(18);
         // owner 12-20: the switch label came out white on the white panel (the call screen's dark theme): Gappa colours
         on.setTextColor(Ui.INK);
-        int[][] st = {{android.R.attr.state_checked}, {}};
-        on.setThumbTintList(new android.content.res.ColorStateList(st, new int[]{Ui.TEAL, 0xFFFFFFFF}));
-        on.setTrackTintList(new android.content.res.ColorStateList(st, new int[]{Ui.TEAL_TINT, Ui.LINE}));
+        Ui.styleSwitch(on);
+        on.setScaleX(1f);   // the label is part of this switch: keep the text its normal size
+        on.setScaleY(1f);
+        on.setSwitchMinWidth(dp(56));
         on.setChecked(s.readAloudOn());
         col.addView(on, Ui.wide());
         TextView rv = Ui.text(this, "", Ui.BODY, Ui.INK, false);
@@ -890,7 +965,12 @@ public class CallActivity extends Activity {
                 "त्यांचा प्रत्येक मथळा वाचला जातो. "
                         + "कॉलचा आवाज जिथे जातो तिथे हे वाजते: स्पीकर, इअरपीस किंवा हेडसेट. स्पीकरवर वाचताना तुमचा माइक थांबतो, म्हणजे वाचन "
                         + "तुमचे बोलणे म्हणून मथळ्यात जात नाही."), Ui.SMALL, Ui.MUTED, false), Ui.wide(this, 12));
-        on.setOnCheckedChangeListener((b, c) -> s.setReadAloud(c));
+        Runnable label = () -> on.setText(t("Read their words aloud: ", "त्यांचे शब्द मोठ्याने वाचा: ") + (on.isChecked() ? t("ON", "चालू") : t("OFF", "बंद")));
+        label.run();
+        on.setOnCheckedChangeListener((b, c) -> {
+            s.setReadAloud(c);
+            label.run();
+        });
         new AlertDialog.Builder(this, nie.translator.rtranslator.R.style.GappaDialog).setTitle(t("Read their words aloud", "त्यांचे शब्द मोठ्याने वाचा"))
                 .setView(col).setPositiveButton(t("Done", "झाले"), (x, y) -> {
                     s.setReadVolume(read.getProgress());

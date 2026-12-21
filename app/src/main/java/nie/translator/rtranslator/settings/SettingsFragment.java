@@ -165,6 +165,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             });
             offlineSw.getParent().addPreference(stay);
         }
+        if (nie.translator.rtranslator.BuildConfig.CALLS && offlineSw != null && offlineSw.getParent() != null) callSettings(activity, offlineSw.getParent());
         // mr112: one plain switch instead of the route list. On = "offline", off = "auto" (Claude, offline as fallback)
         androidx.preference.SwitchPreference offlineOnly = findPreference("offlineOnly");
         if (offlineOnly != null) {
@@ -649,6 +650,68 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     activity.onError(aReason, value);
                     break;
             }
+        }
+    }
+
+    /**
+     * mr121 (call settings were only reachable during a call): the call
+     * settings that belong to this phone also live in Settings, in their own "Calls" group right after Translation.
+     * Same saved values as the call's ⋯ menu, so changing either changes both (a call already running picks up read
+     * aloud at once, the others from the next call). The per-person voice balance stays in the call.
+     */
+    private void callSettings(android.content.Context ctx, androidx.preference.PreferenceGroup after) {
+        androidx.preference.PreferenceScreen screen = getPreferenceScreen();
+        if (screen == null) return;
+        int at = after.getOrder();
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {   // make room right after the Translation group
+            androidx.preference.Preference p = screen.getPreference(i);
+            if (p.getOrder() > at) p.setOrder(p.getOrder() + 1);
+        }
+        androidx.preference.PreferenceCategory calls = new androidx.preference.PreferenceCategory(ctx);
+        calls.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Calls", "कॉल"));
+        calls.setIconSpaceReserved(false);
+        calls.setOrder(at + 1);
+        screen.addPreference(calls);
+
+        androidx.preference.SwitchPreference read = new androidx.preference.SwitchPreference(ctx);
+        read.setKey("callReadAloud8");
+        read.setDefaultValue(false);
+        read.setIconSpaceReserved(false);
+        read.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Read their words aloud", "त्यांचे शब्द मोठ्याने वाचा"));
+        read.setSummary(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Every caption of theirs is read out, where the call's sound goes",
+                "त्यांचा प्रत्येक मथळा वाचला जातो, कॉलचा आवाज जिथे जातो तिथे"));
+        calls.addPreference(read);
+
+        androidx.preference.SeekBarPreference vol = new androidx.preference.SeekBarPreference(ctx);
+        vol.setKey("callReadVolume");
+        vol.setMin(5);
+        vol.setMax(100);
+        vol.setDefaultValue(100);
+        vol.setSummaryProvider(pr -> ((androidx.preference.SeekBarPreference) pr).getValue() + " %");
+        vol.setIconSpaceReserved(false);
+        vol.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Reading volume", "वाचनाचा आवाज"));
+        calls.addPreference(vol);
+        vol.setDependency("callReadAloud8");
+
+        androidx.preference.SwitchPreference wait = new androidx.preference.SwitchPreference(ctx);
+        wait.setKey("callWaitLonger");
+        wait.setDefaultValue(false);
+        wait.setIconSpaceReserved(false);
+        wait.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Wait longer before sending", "पाठवण्याआधी जास्त थांबा"));
+        wait.setSummary(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "For slow speakers: fewer sentences cut in half", "हळू बोलणाऱ्यांसाठी: कमी वाक्ये अर्धवट कापली जातात"));
+        calls.addPreference(wait);
+
+        if (nie.translator.rtranslator.chat.CallRing.fullScreenBlocked(ctx)) {
+            androidx.preference.Preference ring = new androidx.preference.Preference(ctx);
+            ring.setIconSpaceReserved(false);
+            ring.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Allow full-screen ring", "पूर्ण स्क्रीन रिंग चालू करा"));
+            ring.setSummary(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Calls fill the lock screen (Android turns this off after updates)",
+                    "कॉल लॉक स्क्रीनवर पूर्ण दिसतो (अपडेटनंतर Android हे बंद करतो)"));
+            ring.setOnPreferenceClickListener(pr -> {
+                if (getActivity() != null) nie.translator.rtranslator.chat.CallRing.openFullScreenSetting(getActivity());
+                return true;
+            });
+            calls.addPreference(ring);
         }
     }
 }

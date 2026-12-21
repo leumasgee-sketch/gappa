@@ -36,8 +36,20 @@ public final class LiveLink {
     }
 
     private static final Map<String, WebSocket> open = new HashMap<>();
-    private static final Handler main = new Handler(Looper.getMainLooper());
+    private static Handler main;
+
+    private static synchronized Handler main() {   // lazy: unit tests have no main looper
+        if (main == null) main = new Handler(Looper.getMainLooper());
+        return main;
+    }
     private static volatile boolean on, screen, held;
+    // mr121 (review S1): per-chat retry state. Transient failures back off 15 s, 30 s, 1 min ... up to 10 min (with
+    // jitter); a refusal (401/403/404: not approved, removed from the chat, chat gone) waits an hour or until the chat
+    // list changes; 429 honours Retry-After. One reconnect timer for the whole phone.
+    private static final Map<String, Integer> fails = new HashMap<>();
+    private static final Map<String, Long> notBefore = new HashMap<>();
+    private static long timerAt;
+    static final long FIRST_RETRY_MS = 15_000, MAX_RETRY_MS = 10 * 60_000, REFUSED_MS = 60 * 60_000;
     private static OkHttpClient http;
 
     private static synchronized OkHttpClient http() {
@@ -70,6 +82,10 @@ public final class LiveLink {
 
     /** The chat list changed (approved, new chat): connect any chat not yet connected, if on screen. */
     static void roomsChanged(Context app) {
+        synchronized (LiveLink.class) {   // a refused chat may be allowed now
+            notBefore.clear();
+            fails.clear();
+        }
         if (on) connectAll(app);
     }
 
@@ -81,7 +97,10 @@ public final class LiveLink {
 
     private static synchronized void closeAll() {
         on = false;
-        main.removeCallbacksAndMessages(null);
+        main().removeCallbacksAndMessages(null);
+        timerAt = 0;
+        fails.clear();
+        notBefore.clear();
         for (WebSocket w : open.values()) {
             try {
                 w.close(1000, null);
@@ -95,8 +114,14 @@ public final class LiveLink {
         if (!on) return;
         try {
             if (!Chat.available(app)) return;
+            long now = android.os.SystemClock.elapsedRealtime();
             for (Chat.Room r : Chat.rooms(app)) {
                 if (open.containsKey(r.id)) continue;
+                Long nb = notBefore.get(r.id);
+                if (nb != null && nb > now) {
+                    schedule(app, nb);
+                    continue;
+                }
                 if (!held && (r.group() || r.members.size() != 2)) continue;   // on screen: calls are one-to-one only
                 connect(app, r.id);
             }
@@ -116,7 +141,19 @@ public final class LiveLink {
                 .build();
         WebSocket w = http().newWebSocket(req, new WebSocketListener() {
             @Override
+            public void onOpen(WebSocket ws, Response resp) {
+                synchronized (LiveLink.class) {
+                    if (open.get(chat) != ws) return;
+                    fails.remove(chat);
+                    notBefore.remove(chat);
+                }
+            }
+
+            @Override
             public void onMessage(WebSocket ws, String text) {
+                synchronized (LiveLink.class) {   // review M5/S1: a replaced or closed link's late messages are ignored
+                    if (open.get(chat) != ws) return;
+                }
                 try {
                     JSONObject o = new JSONObject(text);
                     String t = o.optString("t");
@@ -151,23 +188,66 @@ public final class LiveLink {
 
             @Override
             public void onClosed(WebSocket ws, int code, String reason) {
-                dropped(app, chat, ws);
+                dropped(app, chat, ws, 0, null);
             }
 
             @Override
             public void onFailure(WebSocket ws, Throwable t, Response resp) {
                 if (on) new Diagnostics.Row("call").note("live link lost: " + t.getClass().getSimpleName() + (resp == null ? "" : " HTTP " + resp.code())).log();
-                dropped(app, chat, ws);
+                dropped(app, chat, ws, resp == null ? 0 : resp.code(), resp == null ? null : resp.header("Retry-After"));
             }
         });
         open.put(chat, w);
     }
 
-    /** A connection ended: try again in 15 s while Gappa is still on screen (not after a refusal storm: one per chat). */
-    private static void dropped(final Context app, final String chat, WebSocket ws) {
+    /** A connection ended: try again later while Gappa is still on screen (or held), backing off per chat. */
+    private static void dropped(final Context app, final String chat, WebSocket ws, int http, String retryAfter) {
+        long at;
         synchronized (LiveLink.class) {
-            if (open.get(chat) == ws) open.remove(chat);
+            if (open.get(chat) != ws) return;   // an old link: its replacement (or closeAll) owns the chat now
+            open.remove(chat);
+            if (!on) return;
+            at = android.os.SystemClock.elapsedRealtime() + retryDelay(chat, http, retryAfter);
+            notBefore.put(chat, at);
         }
-        if (on) main.postDelayed(() -> Chat.io.execute(() -> connectAll(app)), 15000);
+        schedule(app, at);
+    }
+
+    /** How long to wait before this chat's next try; counts the failure. */
+    private static long retryDelay(String chat, int http, String retryAfter) {
+        if (http == 401 || http == 403 || http == 404) {
+            new Diagnostics.Row("call").note("live link refused (HTTP " + http + "): next try in 1 h or when the chat list changes").log();
+            return REFUSED_MS;
+        }
+        if (http == 429 && retryAfter != null) {
+            try {
+                return Math.min(MAX_RETRY_MS, Math.max(FIRST_RETRY_MS, Long.parseLong(retryAfter.trim()) * 1000));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        int n = fails.containsKey(chat) ? fails.get(chat) : 0;
+        fails.put(chat, n + 1);
+        return backoff(n, Math.random());
+    }
+
+    /** 15 s, 30 s, 1 min, 2 min ... capped at 10 min, each with up to 25% random extra so phones don't retry in step. */
+    static long backoff(int failures, double random) {
+        long d = FIRST_RETRY_MS << Math.min(failures, 10);
+        d = Math.min(d, MAX_RETRY_MS);
+        return d + (long) (d * 0.25 * random);
+    }
+
+    /** One timer for the phone: fires at the earliest pending retry. */
+    private static synchronized void schedule(final Context app, long at) {
+        if (!on) return;
+        if (timerAt != 0 && timerAt <= at) return;
+        timerAt = at;
+        main().removeCallbacksAndMessages(null);
+        main().postDelayed(() -> {
+            synchronized (LiveLink.class) {
+                timerAt = 0;
+            }
+            Chat.io.execute(() -> connectAll(app));
+        }, Math.max(0, at - android.os.SystemClock.elapsedRealtime()));
     }
 }

@@ -17,6 +17,7 @@
 
 package nie.translator.rtranslator.tools;
 
+import nie.translator.rtranslator.R;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
@@ -49,7 +50,7 @@ public final class CrashRecorder {
                 try {
                     StringWriter trace = new StringWriter();
                     error.printStackTrace(new PrintWriter(trace));
-                    String text = "Gappa " + Diagnostics.appVersion(app) + " crash at " + now() + "\nThread: " + thread.getName()
+                    String text = app.getString(R.string.app_name) + " " + Diagnostics.appVersion(app) + " crash at " + now() + "\nThread: " + thread.getName()
                             + "\nMemory (PSS): " + (android.os.Debug.getPss() / 1024) + " MB\n\n" + trace + "\n";
                     new DownloadsFile(app, "Gappa-crash-", ".txt", "text/plain", "").append(text);
                     new Diagnostics.Row("crash").note(error.getClass().getSimpleName() + " in " + thread.getName()).logNow();
@@ -103,7 +104,7 @@ public final class CrashRecorder {
             }
             if (details.length() > 0) {
                 new DownloadsFile(app, "Gappa-crash-", ".txt", "text/plain", "")
-                        .append("Gappa " + Diagnostics.appVersion(app) + ": how earlier runs ended (recorded at " + now() + ")\n\n" + details);
+                        .append(app.getString(R.string.app_name) + " " + Diagnostics.appVersion(app) + ": how earlier runs ended (recorded at " + now() + ")\n\n" + details);
             }
             prefs.edit().putLong(KEY_LAST_EXIT_SEEN, newest).apply();
         } catch (Throwable t) {

@@ -2,11 +2,13 @@
 
 ## 1.0.1
 
-Fixes from the first real-device test of 1.0.0. Same model pack, no new features.
+Fixes from the first real-device test of 1.0.0, plus the family app's call improvements. Same model pack.
 
 - Setup no longer traps you on the battery step: without a group relay it's marked optional and has "Skip for now" from the start. With a relay it works as before.
 - Leftover family-version wording removed when there's no relay: the battery step, the test step ("the admin sees..."), the last setup screen ("message your family"), the WhatsApp access notice, and Settings ("Claude API key or family code", "Family relay address", "Send logs now").
 - Settings hides rows that only work through a relay (Claude access request, sharing switches that are off). A sharing switch that is on always stays visible so it can be turned off.
+- From the family app's next version (internal 2.1.5-mr.121), for relay builds with calls: captions read better on tablets held sideways; leaving a live call shrinks it to a picture-in-picture window (so low-memory phones don't kill it); the screen stays lit while a call rings; the call settings also live in Settings › Calls; a clearer on/off switch; chat connections back off politely after failures; and the relay re-checks access hourly and drops people removed from a group at once.
+- Crash files and download titles use the app's own name.
 
 ## 1.0.0 (first public release)
 

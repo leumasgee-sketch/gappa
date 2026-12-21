@@ -266,6 +266,7 @@ const MAX_SIGNALS = 8000;         // per phone per call (ICE candidates are many
 const CALL_RING_MS = 90 * 1000, CALL_MAX_MS = 4 * 3600 * 1000;
 const RERING_MS = 50 * 1000;      // mr120: a reconnecting phone is rung again only while the caller is surely still waiting
 const CALL_STARTS = 10, CALL_STARTS_MS = 10 * 60 * 1000;
+const LIVE_MAX_MS = 60 * 60 * 1000;   // mr121 (review M5): a chat connection re-checks access at least hourly
 const CALL_JOINS = 40;            // sockets one person may open for one call (reconnects after Wi-Fi blips)
 const MAX_CAP = 4 * 1024;         // one caption message
 const CAPS_PER_MIN = 120;
@@ -462,6 +463,8 @@ export async function chat(request, env, ctx, path, { json, apiError, approvedPh
     if (r.error) return apiError(...r.error);
     groupCache = null;
     // people added now don't get messages sent before they joined (ChatRoom keeps who each message was for)
+    // mr121 (review M5): someone removed (or the group gone) loses the group's open connections now, not at their next reconnect
+    try { await roomOf(env, id).kickExcept(r.deleted ? [] : r.group.members); } catch (e) {}
     if (r.deleted) return json({ id, deleted: true });
     return json(groupView(r.group, ids));
   }
@@ -928,6 +931,7 @@ export class ChatRoom extends DurableObject {
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
     this.ctx.acceptWebSocket(pair[1], [member]);
+    pair[1].serializeAttachment({ live: true, member, at: Date.now() });   // mr121: for the hourly re-check and kicks
     pair[1].send(JSON.stringify({ t: "hello", last: await this.last() }));
     // mr120 (stress test 12-20: Wi-Fi dropped during a ring, the ring went into the dead connection, the Fire came back
     // 28 s before the ring ended and never rang): a call still ringing for this phone is sent again on (re)connect.
@@ -976,7 +980,16 @@ export class ChatRoom extends DurableObject {
     if (o.t === "accept" && rec.state === "ringing" && a.member === rec.peer) {
       rec.state = "live"; rec.liveAt = now; await this.ctx.storage.put("call:" + a.call, rec);
     } else if ((o.t === "hangup" || o.t === "decline" || o.t === "busy") && rec.state !== "ended") {
+      const wasRinging = rec.state === "ringing";
       rec.state = "ended"; rec.endAt = now; await this.ctx.storage.put("call:" + a.call, rec);
+      // mr120 device test (review M1 again): the caller's hang-up arrived HERE first (on the call line), so
+      // the record was "ended" before the app's HTTP end/cancel came, and those then had nothing to cancel: the other
+      // phone kept ringing 53 s. The caller hanging up while it rings now cancels the ring on the other phone from here.
+      if (wasRinging && a.member === rec.by && rec.ring) {
+        const m = { ...rec.ring, act: "cancel" };
+        try { await this.liveTo(rec.peer, m); } catch (e) {}
+        try { await push(this.env, [rec.peer], m); } catch (e) {}
+      }
     }
     o.from = a.member;   // the relay says who sent it; a phone can't speak for another
     const s = JSON.stringify(o);
@@ -1015,23 +1028,48 @@ export class ChatRoom extends DurableObject {
     await this.ctx.storage.put("call:" + a.call, rec);
   }
 
+  /**
+   * mr121 (review M5): a chat connection older than LIVE_MAX_MS is closed instead of used, so the phone reconnects and
+   * the Worker checks its code, approval and membership again (paused or removed people stop getting events within the
+   * hour). Returns true if the socket may be used.
+   */
+  _fresh(ws, a, now) {
+    if (a && a.sig) return false;   // call sockets get only their call's messages
+    if (!a || !a.live || now - a.at > LIVE_MAX_MS) {
+      try { ws.close(4001, "re-check"); } catch (e) {}
+      return false;
+    }
+    return true;
+  }
+
   /** 12-20: one message to one member's open chat connections (not call sockets). Returns how many got it. */
   async liveTo(member, o) {
     const s = JSON.stringify(o);
+    const now = Date.now();
     let n = 0;
     for (const ws of this.ctx.getWebSockets(member)) {
-      const a = ws.deserializeAttachment();
-      if (a && a.sig) continue;
+      if (!this._fresh(ws, ws.deserializeAttachment(), now)) continue;
       try { ws.send(s); n++; } catch (e) { /* gone */ }
+    }
+    return n;
+  }
+
+  /** mr121 (review M5): close the open chat connections of everyone not in keep (removed from a group, group deleted). */
+  async kickExcept(keep) {
+    let n = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (!a || a.sig || keep.includes(a.member)) continue;
+      try { ws.close(4003, "removed"); n++; } catch (e) {}
     }
     return n;
   }
 
   _broadcast(o) {
     const s = JSON.stringify(o);
+    const now = Date.now();
     for (const ws of this.ctx.getWebSockets()) {
-      const a = ws.deserializeAttachment();
-      if (a && a.sig) continue;   // mr115: call sockets get only their call's messages
+      if (!this._fresh(ws, ws.deserializeAttachment(), now)) continue;
       try { ws.send(s); } catch (e) { /* gone */ }
     }
   }

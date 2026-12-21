@@ -157,6 +157,7 @@ public final class CallRing extends BroadcastReceiver {
         }
         n.flags |= android.app.Notification.FLAG_INSISTENT;   // rings until answered, declined or timed out
         nm.notify(call, NOTIF, n);
+        screenOn(app);
         new Diagnostics.Row("call").note("ringing" + (video ? " video" : " voice")).log();
         // 12-20 (Fire test: the ring arrived and the notification rang, but with Gappa on screen Android shows only a
         // small heads-up, which Fire OS hides): while Gappa is on screen, open the Answer screen straight away, as phone
@@ -222,8 +223,40 @@ public final class CallRing extends BroadcastReceiver {
         return true;
     }
 
+    /**
+     * mr121 (tablet test: the screen went dark partway through a ring): keep the screen lit while the call rings, like
+     * the phone's own calls. Ends when the ring is cancelled/answered, or after RING_MS at the latest. The deprecated
+     * screen lock level is still the only way for a non-activity to hold the screen on; the Answer screen keeps it on itself.
+     */
+    private static android.os.PowerManager.WakeLock screen;
+
+    @SuppressWarnings("deprecation")
+    private static synchronized void screenOn(Context app) {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) app.getSystemService(Context.POWER_SERVICE);
+            if (pm == null) return;
+            if (screen == null) {
+                screen = pm.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "gappa:ring");
+                screen.setReferenceCounted(false);
+            }
+            screen.acquire(CallSession.RING_MS);
+        } catch (Throwable e) {
+            new Diagnostics.Row("call").note("ring: could not keep the screen on: " + e.getClass().getSimpleName()).log();
+        }
+    }
+
+    private static synchronized void screenOff() {
+        try {
+            if (screen != null && screen.isHeld()) screen.release();
+        } catch (Throwable ignored) {
+        }
+    }
+
     static void cancel(Context c, String call) {
-        if (ringing != null && call != null && call.equals(ringing[1])) ringing = null;
+        if (ringing != null && call != null && call.equals(ringing[1])) {
+            ringing = null;
+            screenOff();
+        }
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null && call != null) nm.cancel(call, NOTIF);
     }

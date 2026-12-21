@@ -90,6 +90,20 @@ public final class Ui {
 
     // ---------------------------------------------------------------------------------------------- pieces
 
+    /**
+     * mr121 (the read-aloud switch was hard to see): a switch that reads clearly on a white
+     * panel. On = Gappa teal thumb on a mid-teal track; off = dark grey thumb on a grey track (the old off state was
+     * white on near-white). Slightly larger, too.
+     */
+    public static void styleSwitch(android.widget.Switch sw) {
+        int[][] st = {{android.R.attr.state_checked}, {}};
+        sw.setThumbTintList(new android.content.res.ColorStateList(st, new int[]{TEAL, 0xFF5F6B69}));
+        sw.setTrackTintList(new android.content.res.ColorStateList(st, new int[]{0xFF5FA8A4, 0xFFB8B2A8}));
+        sw.setTrackTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+        sw.setScaleX(1.25f);
+        sw.setScaleY(1.25f);
+    }
+
     public static int dp(Context c, float v) {
         return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
     }

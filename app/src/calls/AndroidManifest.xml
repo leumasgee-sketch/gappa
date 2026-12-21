@@ -22,6 +22,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="app.gappa.call"
             android:excludeFromRecents="true"
+            android:supportsPictureInPicture="true" android:resizeableActivity="true"
             android:theme="@style/Theme.Gappa.Call" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
         <service android:name="nie.translator.rtranslator.chat.CallService" android:exported="false"
             android:foregroundServiceType="microphone|camera" />

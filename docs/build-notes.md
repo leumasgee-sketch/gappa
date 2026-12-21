@@ -9,9 +9,11 @@
 - `SettingsFragment`: `applyAdvanced` also applies `NoRelay`; without a relay the key, relay-address and logs rows are relabelled ("Claude API key", "Group relay address (optional)", "Share logs").
 - Strings (en + mr): WhatsApp access notice, Claude mode description and "Run setup again" no longer assume a family relay.
 
+- Ported from private 2.1.5-mr.121 (comments scrubbed; Play-only files and the call-replay timing data not ported): `CallActivity` (landscape captions, picture-in-picture on leaving a live call), `CallRing` (screen lit while ringing), `LiveLink` (per-chat retry backoff, `LiveLinkBackoffTest`), `SettingsFragment.callSettings` (Settings › Calls, only with `-Pcalls`), `Ui` (clearer switch), `Panel`, `relay/chat.js` (hourly access re-check, kick removed members, cancel ring when the caller hangs up on the call line), app name in `Downloader` / `CrashRecorder`.
+
 **How to build:** as 1.0.0. Release: push tag `v1.0.1` (release.yml). Model pack unchanged (packs-public-v1).
 
-**Tested:** 147 unit tests pass; release Java compile passes. Not yet checked on a device (needs an APK build).
+**Tested:** 150 unit tests pass; release Java compile passes. Not yet checked on a device (needs an APK build).
 
 ## 1.0.0 (versionCode 1), 2026-12-20
 
