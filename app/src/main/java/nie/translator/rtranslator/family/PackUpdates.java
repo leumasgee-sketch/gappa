@@ -51,6 +51,12 @@ public class PackUpdates extends JobService {
     private static final long SLICE_MS = 8 * 60 * 1000L;   // a job gets about 10 minutes
     private static final long MARGIN = 300_000_000L;
 
+    /**
+     * mr129 (Fire 1, 12-25: a 42 MB update used 223 MB): the periodic check and "Check for model update" ran together,
+     * both wrote the same .part file, and its check failed each time. One at a time now, in the whole app.
+     */
+    private static final java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean();
+
     private volatile boolean stop;
     private Thread thread;
 
@@ -102,6 +108,11 @@ public class PackUpdates extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (!busy.compareAndSet(false, true)) {
+            // the other job is at it, or this one was stopped and its last read hasn't ended yet: look again in a moment
+            jobFinished(params, true);
+            return true;
+        }
         stop = false;
         thread = new Thread(() -> {
             boolean again = false;
@@ -115,10 +126,17 @@ public class PackUpdates extends JobService {
                 new Diagnostics.Row("pack_update").note("failed: " + t).log();
                 status(this, nie.translator.rtranslator.family.MyLanguage.pick(PackUpdates.this, "Model update failed, will try again: ", "मॉडेल अपडेट झाले नाही, पुन्हा प्रयत्न होईल: ") + t.getMessage());
                 again = true;
+            } finally {
+                busy.set(false);
             }
             jobFinished(params, again);
         }, "pack-update");
-        thread.start();
+        try {
+            thread.start();
+        } catch (Throwable t) {   // no memory for a thread: don't stay locked
+            busy.set(false);
+            throw t;
+        }
         return true;
     }
 
@@ -134,10 +152,7 @@ public class PackUpdates extends JobService {
         JSONObject m = new JSONObject(ModelDownload.relayGet(this, "/v1/pack/manifest"));   // mr61: through the relay
         String id = m.getString("id"), tag = m.getString("tag"), asset = m.getString("asset"), sha = m.getString("sha256").toLowerCase(Locale.US);
         long size = m.getLong("size"), unpacked = m.optLong("unpacked", size + size / 3);
-        if (id.equals(currentId(this))) {
-            status(this, "");
-            return false;
-        }
+        if (id.equals(currentId(this))) return patch(m.optJSONObject("patch"), id);
         File dir = new File(getFilesDir(), "download");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create " + dir);
         File part = new File(dir, asset + ".part");
@@ -183,6 +198,49 @@ public class PackUpdates extends JobService {
         }
         prefs(this).edit().putString(PREF_ID, id).apply();
         new Diagnostics.Row("pack_update").note("installed " + id + " (" + tag + "): " + report.replace('\n', ' ')).log();
+        status(this, nie.translator.rtranslator.family.MyLanguage.pick(PackUpdates.this, "Models updated ", "मॉडेल अपडेट झाले ") + new SimpleDateFormat("d MMM", Locale.US).format(new Date()) + " (" + id + ").");
+        return false;
+    }
+
+    /**
+     * mr123: a small update on top of the current pack: "patch": {"id", "base", "folder", "tag", "asset", "size", "sha256"}
+     * in the same manifest. Versions before mr123 don't know the field and leave it alone.
+     */
+    private boolean patch(JSONObject p, String current) throws Exception {
+        if (p == null || !current.equals(p.optString("base")) || p.getString("id").equals(ModelStore.patchId(this, p.getString("folder")))) {
+            status(this, "");
+            return false;
+        }
+        String id = p.getString("id"), asset = p.getString("asset"), tag = p.getString("tag");
+        long size = p.getLong("size");
+        File dir = new File(getFilesDir(), "download");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create " + dir);
+        File part = new File(dir, asset + ".part");
+        if (getFilesDir().getUsableSpace() < 2 * size + MARGIN) return false;   // too full; the present models keep working
+        if (part.length() < size) {
+            boolean via = ModelDownload.viaRelay(this);
+            try {
+                fetch(tag, asset, via, part, SystemClock.elapsedRealtime() + SLICE_MS);
+            } catch (ModelDownload.NotApproved e) {
+                throw e;
+            } catch (IOException e) {
+                new Diagnostics.Row("pack_update").note("small update via " + (via ? "relay" : "github") + ": " + e.getMessage()).log();
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).edit().putString(ModelDownload.PREF_VIA, via ? "" : "relay").apply();
+                throw e;
+            }
+        }
+        if (part.length() < size) return true;
+        if (part.length() > size || !p.getString("sha256").toLowerCase(Locale.US).equals(sha256(part))) {
+            part.delete();
+            new Diagnostics.Row("pack_update").note("damaged small update " + id + ", deleted").log();
+            return true;
+        }
+        try {
+            ModelStore.importPatch(getFilesDir(), part, p.getString("folder"), id);
+        } finally {
+            part.delete();
+        }
+        new Diagnostics.Row("pack_update").note("installed small update " + id + " on " + current).log();
         status(this, nie.translator.rtranslator.family.MyLanguage.pick(PackUpdates.this, "Models updated ", "मॉडेल अपडेट झाले ") + new SimpleDateFormat("d MMM", Locale.US).format(new Date()) + " (" + id + ").");
         return false;
     }

@@ -1,5 +1,23 @@
 # Build notes
 
+## 1.0.2 (versionCode 3), 2026-12-24, updated 12-27
+
+**What changed:** ported from private 2.1.5-mr.123 to mr.139 (app code 2832295..2b9c645, comments scrubbed). See CHANGELOG.md.
+
+- `tools/Unsure` (+ `UnsureTest`, `WordSureTest`): per-word confidence from `IndicConformerRecognizer`; words under 50 % are underlined. Measured on 300 public clips: 4.5 % of words marked, 64 % of those really wrong (12 % / 72 % with room echo).
+- `culture/PhraseFix` (+ `PhraseFixTest`, `test/resources/phrase_fix.tsv`) and `assets/culture/phrases_mr.bin` (1.8 MB, IndicVoices transcripts and AI-written lessons only), called from `AsrFixes.apply`, only when My language isn't Marathi.
+- Memory on phones under 5.2 GB: `Translator.ensureLoaded(direction)`, `WalkieTalkieService` Claude-first, `Recognizer.closeOther`.
+- `ModelStore.importPatch` / `finishPatches` and `PackUpdates` patch field (`ModelPatchTest`): small decoder-only model updates through a relay's pack manifest. Not used without a relay.
+- `Chat.screenPoll`, `LiveLink.carriesAll/covers` (`ScreenPollTest`): fewer relay requests from phones without push.
+- From mr.126-128 (10741794..839ac22): `tools/RestartActivity` (own `:restart` process; language change restarts the app, `MyLanguage.setNow`), `Listen` / `SpeakButton` / `TTS` (repeat-tap guard, warm-up, no-voice notice, `ListenTest`), `VoiceShare` message-mic clips (`from` field, no Claude text, `VoiceShareTest`), calls (`CallActivity.toShow`, `CallPolicy.otherWins` re-hearing, `CallLogicTest`), `LiveLink.RECHECK` (4001) and `relay/chat.js liveTo` (deliver the ring, then close an hour-old link).
+- From mr.129-139 (839ac22..2b9c645): `chat/Drafts`, `chat/Ago` (+ `AgoTest`), `ChatActivity.sendAfterLeaving`; calls: `CallWords` (running transcript), `CallSplit` (+ test), `CallNet` (low service mode, + test), `CallReader` / `CallVoice` (read aloud, + `CallReaderTest`), `CallSent` (+ test), `CallMemory` (2 GB phones); `chat/SetupHelp` / `SetupHelpActivity` (+ `SetupHelpTest`) with `relay/help.js` and the relay admin page; `tools/UpdateRule` (+ test), `PlayUpdate` (play: in-app update API, `com.google.android.play:app-update`; sideload: no-op); `PackUpdates` one job at a time; `LogSender` sends voice clips on Wi-Fi. Public-only: `NoRelay` also hides `reportProblem` and `setupHelp`; `relay/PRIVACY-TEMPLATE.md` (+ regenerated `privacy.js`) gained a Setup help paragraph.
+- Not ported from mr.129-139: the private test-partner audio clips and `TestMic` (gappaTest flavour), test-build workflow files, private plan docs, relay test tools.
+- Not ported: private monitoring workflows and tools, Play upload files, the private echo-model pack files, the Play bundle language-split setting (Play only), the private relay's test-device viewer list.
+
+**How to build:** as 1.0.0. Release: push tag `v1.0.2`. Model pack unchanged (packs-public-v1).
+
+**Tested:** 225 unit tests pass; release Java compile passes. Not checked on a device.
+
 ## 1.0.1 (versionCode 2), 2026-12-21
 
 **What changed:** fixes from the 1.0.0 test on a 3 GB Fire tablet (GitHub pack download 4.5 min + 3 min unpack; both translation directions offline: passed). See CHANGELOG.md.

@@ -41,7 +41,11 @@ public final class AsrFixes {
 
     /** Fixes known mishearings in a speech transcript. lang "mr" or "en". Never throws; returns text unchanged if no list. */
     public static String apply(Context context, String text, String lang) {
-        return apply(context, text, lang, "speech");
+        String fixed = apply(context, text, lang, "speech");
+        nie.translator.rtranslator.tools.Unsure.changed(text, fixed, false);
+        String phrase = PhraseFix.apply(context, fixed, lang);   // mr123: a common phrase said nearly right
+        nie.translator.rtranslator.tools.Unsure.changed(fixed, phrase, true);
+        return phrase;
     }
 
     /** mr71: typing slips in received messages (WhatsApp), from the "typed" part of the list. */

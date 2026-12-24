@@ -74,17 +74,19 @@ public final class Ui {
         return combined(system, textSize(c));
     }
 
-    /** Screens call this in onResume: true when the text size changed since the screen was built (then recreate()). */
-    private static final java.util.Map<String, Float> staleTried = new java.util.HashMap<>();
+    /** Screens call this in onResume: true when the text size (or My language, mr126) changed since the screen was built (then recreate()). */
+    private static final java.util.Map<String, String> staleTried = new java.util.HashMap<>();
 
     /** True once per screen and size: a screen that still doesn't match after its redraw is left alone (no redraw loop). */
     public static boolean stale(Activity a) {
         float want = fontScale(a);
-        if (Math.abs(a.getResources().getConfiguration().fontScale - want) <= 0.01f) return false;
-        String k = a.getClass().getName();
-        Float tried = staleTried.get(k);
-        if (tried != null && Math.abs(tried - want) <= 0.01f) return false;
-        staleTried.put(k, want);
+        android.content.res.Configuration c = a.getResources().getConfiguration();
+        java.util.Locale now = android.os.Build.VERSION.SDK_INT >= 24 ? c.getLocales().get(0) : c.locale;
+        String lang = MyLanguage.get(a);
+        if (Math.abs(c.fontScale - want) <= 0.01f && now != null && lang.equals(now.getLanguage())) return false;
+        String k = a.getClass().getName(), target = String.format(java.util.Locale.US, "%.2f %s", want, lang);
+        if (target.equals(staleTried.get(k))) return false;
+        staleTried.put(k, target);
         return true;
     }
 

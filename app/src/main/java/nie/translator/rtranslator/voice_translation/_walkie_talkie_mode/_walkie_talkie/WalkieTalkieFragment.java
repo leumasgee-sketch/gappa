@@ -128,7 +128,7 @@ public class WalkieTalkieFragment extends VoiceTranslationFragment {
             if (typedText == null) return;
             draftOf = text;
             draftLanguage = language;
-            typedText.setText(text);
+            typedText.setText(nie.translator.rtranslator.tools.Unsure.mark(text));
             typedText.setSelection(typedText.getText().length());
             typedText.setHint(R.string.draft_hint);
             typedText.requestFocus();
@@ -151,6 +151,7 @@ public class WalkieTalkieFragment extends VoiceTranslationFragment {
         constraintLayout = view.findViewById(R.id.container);
         container = view.findViewById(R.id.walkie_talkie_main_container);
         typedText = view.findViewById(R.id.typedText);
+        nie.translator.rtranslator.tools.Unsure.clearOnEdit(typedText);   // mr123
         sendTextButton = view.findViewById(R.id.sendTextButton);
         questionButton = view.findViewById(R.id.questionButton);
         moreButton = view.findViewById(R.id.moreButton);

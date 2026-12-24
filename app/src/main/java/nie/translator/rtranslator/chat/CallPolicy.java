@@ -31,6 +31,22 @@ final class CallPolicy {
         return typ + "/" + proto + "/" + fam;
     }
 
+    /**
+     * mr126 (testing: English heard by the Marathi recogniser came out garbled): the recogniser for one language forces
+     * the other one into its own words ("आर्टिकल रिक्वायर…"), or drops them. Its own score gives that away. Measured on 120
+     * Marathi and 120 English public clips (1 to 10 s): below DOUBT, the other recogniser listens too and the better score wins.
+     * Right language kept: 100 % / 99 %; other language caught: 88 % on a Marathi phone, 90 % on an English one.
+     */
+    static final double DOUBT = -0.2, OTHER_OK = -0.3;
+
+    static boolean doubtful(double score) {
+        return !(score >= DOUBT);   // also nothing heard (-Infinity) and NaN
+    }
+
+    static boolean otherWins(double first, double other) {
+        return other > OTHER_OK && !(first >= other);
+    }
+
     /** mr122: a word or short phrase repeated this many times in a row is a recogniser loop, not speech. */
     static final int LOOP_REPEATS = 4;
 

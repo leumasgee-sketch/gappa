@@ -24,4 +24,11 @@ public class SendRetryTest {
         assertFalse(Chat.permanent(500));
         assertFalse(Chat.permanent(503));
     }
+
+    /** mr131: these go by themselves once there is signal; a missing approval doesn't. */
+    @Test
+    public void waitsForSignal() {
+        for (int st : new int[]{0, 408, 429, 500, 503}) assertTrue("" + st, Chat.tryLater(st));
+        for (int st : new int[]{200, 400, 401, 403, 404, 413}) assertFalse("" + st, Chat.tryLater(st));
+    }
 }

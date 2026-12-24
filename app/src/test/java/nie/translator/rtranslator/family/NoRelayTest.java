@@ -22,7 +22,7 @@ public class NoRelayTest {
     @Test
     public void withoutRelayRelayRowsAndOffSwitchesHide() {
         List<String> h = NoRelay.settingsToHide(false, k -> false);
-        assertEquals(Arrays.asList("claudeAccessRequest", "shareLogs", "shareTraining", "shareChatTraining", "shareVoice"), h);
+        assertEquals(Arrays.asList("claudeAccessRequest", "reportProblem", "setupHelp", "shareLogs", "shareTraining", "shareChatTraining", "shareVoice"), h);
         assertTrue(NoRelay.batterySkipRightAway(false));
     }
 

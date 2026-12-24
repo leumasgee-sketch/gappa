@@ -19,6 +19,12 @@ public class PushService extends FirebaseMessagingService {
             }
             return;
         }
+        try {   // mr131: setup help
+            if (SetupHelp.wake(getApplicationContext(), msg.getData().get("t"), msg.getData().get("name"))) return;
+        } catch (Throwable e) {
+            new Diagnostics.Row("setup_help").note("wake failed: " + e.getClass().getSimpleName()).log();
+            return;
+        }
         // mr115: a call ringing (or the caller giving up)
         if ("call".equals(msg.getData().get("t"))) {
             try {

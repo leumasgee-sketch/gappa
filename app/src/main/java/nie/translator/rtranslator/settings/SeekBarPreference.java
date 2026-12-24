@@ -74,20 +74,14 @@ public class SeekBarPreference extends Preference {
         slider = (Slider) holder.findViewById(R.id.seekBar);
         button = (ImageButton) holder.findViewById(R.id.buttonRestore);
 
+        // mr131: the list reuses a row's view for another slider. The listeners of the slider that had it before must go,
+        // or moving this one would save its value into that other setting too.
+        slider.clearOnChangeListeners();
+        slider.clearOnSliderTouchListeners();
         slider.addOnChangeListener(new Slider.OnChangeListener() {
             @Override
             public void onValueChange(Slider seekBar, float seekBarValue, boolean b) {
-                switch (mode) {
-                    case MIC_SENSIBILITY_MODE:
-                        value.setText(String.format(Locale.US, "%d", (int) seekBarValue));
-                        break;
-                    case SPEECH_TIMEOUT_MODE:
-                        value.setText(String.format(Locale.US, "%.2f s", seekBarValue));
-                        break;
-                    case PREV_VOICE_DURATION_MODE:
-                        value.setText(String.format(Locale.US, "%.2f s", seekBarValue));
-                        break;
-                }
+                showValue(seekBarValue);
             }
         });
 
@@ -127,6 +121,7 @@ public class SeekBarPreference extends Preference {
             switch (mode) {
                 case MIC_SENSIBILITY_MODE:
                     defaultValue = 50;
+                    slider.setValueFrom(0);   // mr131: a reused view kept 0.1 from another slider, and Settings crashed
                     slider.setStepSize(1);
                     slider.setValueTo(100);
                     title.setText(R.string.preference_title_mic_sensitivity);
@@ -135,6 +130,7 @@ public class SeekBarPreference extends Preference {
 
                 case SPEECH_TIMEOUT_MODE:
                     defaultValue = Recorder.DEFAULT_SPEECH_TIMEOUT_MILLIS / 1000f;
+                    slider.setStepSize(0);
                     slider.setValueFrom(Recorder.MIN_SPEECH_TIMEOUT_MILLIS / 1000f);
                     slider.setValueTo(Recorder.MAX_SPEECH_TIMEOUT_MILLIS / 1000f);  //we not use only MAX_SPEECH_TIMEOUT_MILLIS because we can't set the min value, so we set a (MAX - MIN) Max and we add MIN to the value of the SeekBar
                     title.setText(R.string.preference_title_speech_timeout);
@@ -143,6 +139,7 @@ public class SeekBarPreference extends Preference {
 
                 case PREV_VOICE_DURATION_MODE:
                     defaultValue = Recorder.DEFAULT_PREV_VOICE_DURATION / 1000f;
+                    slider.setStepSize(0);
                     slider.setValueFrom(Recorder.MIN_PREV_VOICE_DURATION / 1000f);
                     slider.setValueTo(Recorder.MAX_PREV_VOICE_DURATION / 1000f);
                     title.setText(R.string.preference_title_prev_voice_duration);
@@ -151,7 +148,12 @@ public class SeekBarPreference extends Preference {
             }
 
             setSeekBarValue();
+            showValue(slider.getValue());   // the slider says nothing when the reused view already had this value
         }
+    }
+
+    private void showValue(float v) {
+        value.setText(mode == MIC_SENSIBILITY_MODE ? String.format(Locale.US, "%d", (int) v) : String.format(Locale.US, "%.2f s", v));
     }
 
     public void setSeekBarValue() {

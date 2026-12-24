@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.2
+
+From the family app's internal versions 2.1.5-mr.123 to mr.139. Same model pack.
+
+- Words the Marathi speech model wasn't sure of are underlined in the message box and the Translate screen, so you know what to check. Editing a word removes its underline. The marks are never sent or saved.
+- Phrase fix for learners: on phones whose language isn't Marathi, a short Marathi line that nearly matches one of 640 common phrases (public sources only) becomes that phrase. Native speakers' phones are never changed.
+- Phones under 5.2 GB RAM: only the speech model and offline translator actually needed are loaded, and the other language's speech model is closed before switching. This stops Android closing Gappa on 3 GB phones.
+- Relay builds: phones without push ask the relay far less often while the live link is up; group chats get a live link too. The app can install a small speech-model update (a "patch") offered by a relay.
+- Changing My language restarts Gappa, so every screen, notice and voice switches cleanly (you're asked first; not during a call).
+- Listen, Play and Slower ignore quick repeat taps, the phone's voice is warmed up when a chat opens, and you're told when the phone has no voice for that language.
+- Calls (relay builds): untranslated words never flash up as captions; a phrase the recogniser wasn't sure of is heard again by the other language's recogniser on phones with enough memory, and the better result wins; the live link reconnects at once after the relay's hourly access check, and a ring is delivered before an old link is closed.
+- Chats: text you haven't sent is kept when you leave a chat; a message still goes out if you leave right after tapping Send; "2 hours ago"-style times follow My language.
+- Calls (relay builds): a new call screen with their picture on top (left when sideways) and the whole conversation below in large letters, with a bar you drag to share the space (remembered per person); low service mode (automatic on a weak line, plus a button) drops the picture and keeps voice and captions; optional read-aloud of their words, which goes with hold-to-talk; the hold-to-talk button says when your words have arrived on their screen; calls work on 2 GB phones (the other phone writes down the words).
+- Relay builds: "Ask for setup help" in Settings lets the relay operator adjust this phone's Gappa settings from the admin page for 24 hours, only after the person taps Allow; every change shows on the phone and can be undone. The relay privacy template describes it. Hidden without a relay, as is "Report a problem".
+- Play builds: Settings › Version opens Google Play to check for an update. Sideload builds keep updating as before.
+- Model updates run one at a time.
+- Relay builds with "Share my voice" on: the message box mic's clips (your own language only) are kept too, without Claude's text.
+
 ## 1.0.1
 
 Fixes from the first real-device test of 1.0.0, plus the family app's call improvements. Same model pack.

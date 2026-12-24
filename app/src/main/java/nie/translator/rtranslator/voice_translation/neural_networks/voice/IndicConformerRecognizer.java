@@ -123,7 +123,10 @@ public class IndicConformerRecognizer {
             if (bigDir != null) {
                 try {
                     long start = System.currentTimeMillis();
-                    IndicConformerRecognizer recognizer = new IndicConformerRecognizer(env, bigDir, true);
+                    IndicConformerRecognizer recognizer;
+                    synchronized (nie.translator.rtranslator.tools.ModelStore.SWAP) {   // mr123: never half old, half new files
+                        recognizer = new IndicConformerRecognizer(env, bigDir, true);
+                    }
                     Log.i("performance", "IndicConformer 600M loaded in " + (System.currentTimeMillis() - start) + "ms");
                     deleteOldFiles(context);
                     return recognizer;
@@ -432,10 +435,17 @@ public class IndicConformerRecognizer {
     public static class Result {
         public final String text;
         public final double score;
+        /** mr123: how sure the model was of each word (its least sure piece, 0 to 1), or null. */
+        public final float[] sure;
 
         Result(String text, double score) {
+            this(text, score, null);
+        }
+
+        Result(String text, double score, float[] sure) {
             this.text = text;
             this.score = score;
+            this.sure = sure;
         }
     }
 
@@ -532,6 +542,8 @@ public class IndicConformerRecognizer {
         float[] c = new float[stateSize];
         float[] g = predict(blankId, h, c);
         StringBuilder text = new StringBuilder();
+        java.util.ArrayList<String> pieces = new java.util.ArrayList<>();   // mr123: for the per-word certainty
+        java.util.ArrayList<Float> pieceSure = new java.util.ArrayList<>();
         double scoreSum = 0;
         int emitted = 0;
         for (int f = 0; f < projected.length; f++) {
@@ -549,12 +561,35 @@ public class IndicConformerRecognizer {
                 if (best > 0 && best < vocab.length) {   // index 0 is <unk>
                     String piece = vocab[best];
                     text.append(piece);
+                    pieces.add(piece);
+                    pieceSure.add((float) Math.exp(logp[best]));
                 }
                 g = predict(best, h, c);
             }
         }
         String result = text.toString().replace('▁', ' ').trim().replaceAll(" +", " ");
-        return new Result(result, emitted > 0 ? scoreSum / emitted : Double.NEGATIVE_INFINITY);
+        return new Result(result, emitted > 0 ? scoreSum / emitted : Double.NEGATIVE_INFINITY, wordSure(pieces, pieceSure));
+    }
+
+    /** mr123: one certainty per word, that of its least sure piece ("▁" starts a word). Pure, for tests. */
+    static float[] wordSure(java.util.List<String> pieces, java.util.List<Float> sure) {
+        java.util.ArrayList<Float> out = new java.util.ArrayList<>();
+        boolean open = false;   // letters of the current word were already seen
+        float low = 1;
+        for (int i = 0; i < pieces.size(); i++) {
+            String p = pieces.get(i);
+            if (p.startsWith("▁")) {
+                if (open) out.add(low);
+                open = false;
+                low = 1;
+            }
+            low = Math.min(low, sure.get(i));
+            if (!p.replace("▁", "").isEmpty()) open = true;
+        }
+        if (open) out.add(low);
+        float[] r = new float[out.size()];
+        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+        return r;
     }
 
     /** One prediction-network step. Updates h and c in place and returns the projected output. */

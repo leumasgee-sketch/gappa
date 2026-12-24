@@ -168,10 +168,55 @@ public class Translator extends NeuralNetworkApi {
         }
     }
 
+    /**
+     * mr123: on a small phone with Claude on, only the direction that is needed is loaded. Device test 12-23: opening the
+     * Translate screen loaded both beside the Marathi speech model (1.8-1.9 GB) and Android killed Gappa on the 3 GB Fires.
+     */
+    private void ensureLoaded(boolean marathiToEnglish) {
+        if (modelsLoaded || released) return;
+        if (!nie.translator.rtranslator.chat.CallMemory.small(global) || !deferLoad(global)) {
+            ensureLoaded();
+            return;
+        }
+        synchronized (loadLock) {
+            if (modelsLoaded || released || (marathiToEnglish ? indicTrans : indicTransEnMr) != null) return;
+            if (onnxEnv == null) onnxEnv = OrtEnvironment.getEnvironment();
+            IndicTransTranslator.Direction d = marathiToEnglish ? IndicTransTranslator.Direction.MR_EN : IndicTransTranslator.Direction.EN_MR;
+            long start = android.os.SystemClock.elapsedRealtime();
+            IndicTransTranslator m = IndicTransTranslator.create(global, onnxEnv, d);
+            if (m != null) {
+                if (marathiToEnglish) indicTrans = m; else indicTransEnMr = m;
+                new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").engine(IndicTransTranslator.engineLabel(global, d))
+                        .workMs(android.os.SystemClock.elapsedRealtime() - start).note((marathiToEnglish ? "mr>en" : "en>mr") + " only (small phone)").log();
+                return;
+            }
+        }
+        ensureLoaded();   // this direction's model is missing: the usual load, with its fallback
+    }
+
+    private void ensureLoaded(CustomLocale in, CustomLocale out) {
+        String a = in == null ? "" : in.getLocale().getLanguage(), b = out == null ? "" : out.getLocale().getLanguage();
+        if ("mr".equals(a) && "en".equals(b)) ensureLoaded(true);
+        else if ("en".equals(a) && "mr".equals(b)) ensureLoaded(false);
+        else ensureLoaded();
+    }
+
+    /**
+     * mr123: a line Claude translates first: it gets its message number in the same queue, but no offline model runs.
+     * The listener gets an empty translation.
+     */
+    public void skipToClaude(final String text, final CustomLocale languageOutput, final TranslateListener listener) {
+        textWorker.execute(() -> {
+            final long id = currentResultID++;
+            mainHandler.post(() -> listener.onTranslatedText(text, "", id, true, languageOutput));
+        });
+    }
+
     /** mr122: starts loading in the background (Translate screen opened), queued ahead of any translation. */
     public void preload() {
         if (modelsLoaded || released) return;
-        textWorker.execute(this::ensureLoaded);
+        if (nie.translator.rtranslator.chat.CallMemory.small(global) && deferLoad(global)) return;   // mr123: only if Claude fails
+        textWorker.execute(() -> ensureLoaded());
     }
 
     private void loadModels() throws OrtException {
@@ -180,11 +225,11 @@ public class Translator extends NeuralNetworkApi {
             if (onnxEnv == null) onnxEnv = OrtEnvironment.getEnvironment();
             // IndicTrans2 in both directions (about 230 MB + 265 MB on disk), from the model pack.
             long itStart = android.os.SystemClock.elapsedRealtime();
-            indicTrans = IndicTransTranslator.create(global, onnxEnv, IndicTransTranslator.Direction.MR_EN);
+            if (indicTrans == null) indicTrans = IndicTransTranslator.create(global, onnxEnv, IndicTransTranslator.Direction.MR_EN);
             new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").engine(indicTrans != null ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.MR_EN) : "NLLB")
                     .workMs(android.os.SystemClock.elapsedRealtime() - itStart).note("mr>en").log();
             itStart = android.os.SystemClock.elapsedRealtime();
-            indicTransEnMr = IndicTransTranslator.create(global, onnxEnv, IndicTransTranslator.Direction.EN_MR);
+            if (indicTransEnMr == null) indicTransEnMr = IndicTransTranslator.create(global, onnxEnv, IndicTransTranslator.Direction.EN_MR);
             new nie.translator.rtranslator.tools.Diagnostics.Row("translation_engine").engine(indicTransEnMr != null ? IndicTransTranslator.engineLabel(global, IndicTransTranslator.Direction.EN_MR) : "NLLB")
                     .workMs(android.os.SystemClock.elapsedRealtime() - itStart).note("en>mr").log();
 
@@ -259,7 +304,7 @@ public class Translator extends NeuralNetworkApi {
         textWorker.execute(new Runnable() {
             public void run() {
                 translating = true;
-                ensureLoaded();   // mr122
+                ensureLoaded(languageInput, languageOutput);   // mr122
                 performTextTranslation(textToTranslate, languageInput, languageOutput, beamSize, saveResults, null);
                 translating = false;
             }
@@ -270,7 +315,7 @@ public class Translator extends NeuralNetworkApi {
         final long queuedAt = android.os.SystemClock.elapsedRealtime();
         textWorker.execute(new Runnable() {
             public void run() {
-                ensureLoaded();   // mr122: after the wait, so the first line's load shows as queue time, not work
+                ensureLoaded(languageInput, languageOutput);   // mr122: after the wait, so the first line's load shows as queue time, not work
                 final long start = android.os.SystemClock.elapsedRealtime();
                 final String engine = usesIndicTrans(languageInput, languageOutput) ? "IndicTrans2" : "NLLB";
                 // mr13: the final text also goes to the saved transcript (Downloads), with the original
@@ -306,7 +351,7 @@ public class Translator extends NeuralNetworkApi {
     public void translateQuiet(final String textToTranslate, final CustomLocale languageInput, final CustomLocale languageOutput, final TranslateListener responseListener) {
         textWorker.execute(new Runnable() {
             public void run() {
-                ensureLoaded();   // mr122
+                ensureLoaded(languageInput, languageOutput);   // mr122
                 final long start = android.os.SystemClock.elapsedRealtime();
                 performTextTranslation(textToTranslate, languageInput, languageOutput, 1, false, responseListener);
                 new nie.translator.rtranslator.tools.Diagnostics.Row("round_trip").workMs(android.os.SystemClock.elapsedRealtime() - start)
@@ -415,7 +460,7 @@ public class Translator extends NeuralNetworkApi {
     @Nullable
     /** mr24: the loaded IndicTrans2 model for one direction (null if not loaded), for the text-selection popup. */
     public IndicTransTranslator loadedIndicTrans(boolean marathiToEnglish) {
-        ensureLoaded();   // mr122: deferred models load here (callers are off the main thread), so there is only one copy
+        ensureLoaded(marathiToEnglish);   // mr122: deferred models load here (callers are off the main thread), so there is only one copy
         return marathiToEnglish ? indicTrans : indicTransEnMr;
     }
 

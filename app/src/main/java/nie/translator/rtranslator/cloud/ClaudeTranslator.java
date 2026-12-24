@@ -380,7 +380,10 @@ public final class ClaudeTranslator {
         return "You write live captions for a family video call between Marathi and English speakers (" + REGION + ", "
                 + "everyday spoken Marathi). Translate the spoken line " + (toEnglish ? "from Marathi into English" : "from English into Marathi") + ". "
                 + "It came from speech recognition: silently fix obvious mishearings, keep the meaning, keep it short and natural. "
-                + (toEnglish ? "" : "Write Marathi in Devanagari, the way family talks, not formal. Use the speaker's gender for verbs. ")
+                // mr126: people mix languages; the recogniser then writes the other one in its own letters
+                + (toEnglish ? "If it is English words spelled in Marathi letters, the speaker spoke English: write what they said in English. "
+                : "If it is Marathi words spelled in English letters, the speaker spoke Marathi: write what they said. "
+                + "Write Marathi in Devanagari, the way family talks, not formal. Use the speaker's gender for verbs. ")
                 + "Reply with the translation only: no quotes, no notes, no other text.";
     }
 

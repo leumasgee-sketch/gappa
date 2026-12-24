@@ -449,6 +449,7 @@ public final class LogSender {
                         try {
                             JSONObject o = new JSONObject(new String(readAll(f), StandardCharsets.UTF_8));
                             o.remove("clean");
+                            o.remove("checked");
                             add(zip, "voice/" + f.getName(), new java.io.ByteArrayInputStream(o.toString().getBytes(StandardCharsets.UTF_8)));
                         } catch (Exception bad) {
                             continue;
@@ -553,7 +554,7 @@ public final class LogSender {
         StringBuilder b = new StringBuilder(nie.translator.rtranslator.family.MyLanguage.pick(app, "Sends app diagnostics (timings, errors, memory; no message text)", "ॲपची तांत्रिक माहिती पाठवते (वेळ, त्रुटी, मेमरी; संदेशाचा मजकूर नाही)"));
         if (pairs) b.append(nie.translator.rtranslator.family.MyLanguage.pick(app, ", translation pairs for training (the app's translation and Claude's)", ", प्रशिक्षणासाठी भाषांतरांच्या जोड्या (ॲपचे आणि Claude चे भाषांतर)"));
         if (chats) b.append(nie.translator.rtranslator.family.MyLanguage.pick(app, ", including Gappa Chat messages you send", ", तुम्ही पाठवलेल्या गप्पा चॅट संदेशांसह"));
-        if (voice) b.append(nie.translator.rtranslator.family.MyLanguage.pick(app, ", and clips of your own voice", ", आणि तुमच्या स्वतःच्या आवाजाच्या क्लिप्स"));
+        if (voice) b.append(nie.translator.rtranslator.family.MyLanguage.pick(app, ", and clips of your own voice (on Wi-Fi)", ", आणि तुमच्या स्वतःच्या आवाजाच्या क्लिप्स (Wi-Fi वर)"));
         b.append(".");
         b.append(nie.translator.rtranslator.family.MyLanguage.pick(app, "\n\nNever sent: History, messages others send you in Gappa Chat",
                 "\n\nकधीच पाठवले जात नाही: इतिहास, गप्पा चॅटमध्ये इतरांनी पाठवलेले संदेश"));
@@ -587,7 +588,14 @@ public final class LogSender {
                 android.widget.Toast.makeText(activity, r.message, android.widget.Toast.LENGTH_LONG).show();
                 if (!r.uploaded && r.zip != null && r.zip.isFile()) share(activity, r.zip);
             });
+            // mr129: the dialog says voice clips go too, but only the daily job sent them (Fire 1 test 12-25)
+            if (r.uploaded && unmetered(activity)) sendVoice(activity);
         }, "send-logs").start();
+    }
+
+    private static boolean unmetered(Context c) {
+        android.net.ConnectivityManager m = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+        return m != null && m.getActiveNetworkInfo() != null && !m.isActiveNetworkMetered();
     }
 
     private static void share(android.app.Activity activity, File zip) {

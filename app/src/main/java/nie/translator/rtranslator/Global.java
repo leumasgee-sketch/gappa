@@ -69,12 +69,14 @@ public class Global extends Application implements DefaultLifecycleObserver {
     @Override
     public void onCreate() {
         super.onCreate();
+        if (nie.translator.rtranslator.tools.RestartActivity.isHelperProcess(this)) return;   // mr126: only reopens Gappa
         mainHandler = new Handler(Looper.getMainLooper());
         nie.translator.rtranslator.tools.Diagnostics.init(this);   // mr6
         nie.translator.rtranslator.tools.Transcript.init(this);    // mr13: saved transcript in Downloads
         nie.translator.rtranslator.tools.CrashRecorder.install(this);   // mr13: crash file + how earlier runs ended
         nie.translator.rtranslator.tools.EdgeToEdge.install(this);   // mr66: targetSdk 36 draws behind the system bars
         nie.translator.rtranslator.chat.Push.boot(this);   // mr101: Firebase must exist before a chat wake-up is handled
+        nie.translator.rtranslator.tools.ModelStore.finishPatches(this);   // mr123: before a speech model loads
         getMicSensitivity();
         createNotificationChannel();
         nie.translator.rtranslator.cloud.Recheck.schedule(this);   // mr91: offline lines kept from before a restart
@@ -308,6 +310,7 @@ public class Global extends Application implements DefaultLifecycleObserver {
         isForeground = true;
         mainHandler.removeCallbacks(idleRelease);   // mr15
         new nie.translator.rtranslator.tools.Diagnostics.Row("app_foreground").log();   // mr13
+        if (nie.translator.rtranslator.chat.SetupHelp.active(this)) new Thread(() -> nie.translator.rtranslator.chat.SetupHelp.tick(this), "setup-help").start();   // mr131
         nie.translator.rtranslator.chat.LiveLink.start(this);   // 12-20: Fire tablets: ring even without Google push
     }
 

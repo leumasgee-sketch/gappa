@@ -77,7 +77,7 @@ public class ChatActivity extends Activity {
         public void run() {
             // mr109 (review): one sync at a time (a slow network used to stack them up), and slower after failures
             Chat.requestSync(getApplicationContext());
-            long every = Push.on(ChatActivity.this) ? 30000 : 4000;   // mr101: push brings new ones; the poll is a fallback
+            long every = Chat.screenPoll(ChatActivity.this, true);   // mr101: push brings new ones; mr123: so does the live link
             main.postDelayed(this, Math.min(60000, every << Math.min(4, Chat.failedSyncs)));
         }
     };
@@ -85,8 +85,24 @@ public class ChatActivity extends Activity {
     /** mr114 (ChatGPT review MUST 4): bumped by every edit, correction switch, mic start or chat switch. */
     private int composerRev;
     private boolean busy;
-    /** mr109 (review): unsent text per chat while switching chats from a notification (this app run only). */
-    private static final java.util.Map<String, String> DRAFTS = new java.util.HashMap<>();
+    private boolean resumed;
+    /** mr130: chats with a message on its way out, also from a screen that was left meanwhile. Main thread only. */
+    private static final java.util.Set<String> SENDING = new java.util.HashSet<>();
+
+    /** mr126: the open chat screen, so a restart (language change) can keep what is typed in it. */
+    private static java.lang.ref.WeakReference<ChatActivity> open = new java.lang.ref.WeakReference<>(null);
+
+    /** Before Gappa restarts itself: what is in the open chat's box goes to storage. */
+    public static void keepDrafts(Context c) {
+        ChatActivity a = open.get();
+        if (a != null) a.keepDraft();
+        Drafts.flush(c);
+    }
+
+    /** mr129: every chat keeps its own unsent text (Drafts). */
+    private void keepDraft() {
+        if (input != null) Drafts.keep(this, chat, input.getText().toString());
+    }
 
     private String t(String en, String mr) {
         return MyLanguage.pick(this, en, mr);
@@ -237,13 +253,22 @@ public class ChatActivity extends Activity {
             public void afterTextChanged(android.text.Editable e) {
                 composerRev++;
                 if (pending != null && !Chat.stripWhatsAppHeaders(e.toString()).trim().equals(pending.body)) dismissCheck();
+                if (!resumed && open.get() == ChatActivity.this) keepDraft();   // mr129: a dictation finishing after the screen was left
             }
         });
         tools.addView(send, new LinearLayout.LayoutParams(dp(64), dp(52)));
         composer.addView(tools, Ui.wide(this, 8));
         root.addView(composer);
         setContentView(root);
+        open = new java.lang.ref.WeakReference<>(this);
+        showDraft();
+        nie.translator.rtranslator.tools.Listen.warm(this);   // mr126: the first tap on Listen shouldn't wait for the voice
         refresh();
+    }
+
+    private void showDraft() {
+        input.setText(Drafts.get(this, chat));
+        input.setSelection(input.getText().length());
     }
 
     /** mr115: the other person in a one-to-one chat, or null (groups, or a chat with only yourself). Pure, for tests. */
@@ -304,10 +329,9 @@ public class ChatActivity extends Activity {
         if (c != null && !c.equals(chat)) {
             // mr109 (review): each chat keeps its own unsent text, and a dictation for the old chat stops here
             if (mic != null) mic.cancel();
-            DRAFTS.put(chat, input.getText().toString());
+            keepDraft();
             chat = c;
-            String d = DRAFTS.remove(chat);
-            input.setText(d == null ? "" : d);
+            showDraft();
             shownCount = -1;
             showOriginal.clear();
             setCorrecting(false);
@@ -322,6 +346,7 @@ public class ChatActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         if (Ui.stale(this)) {   // text size changed in Settings
             recreate();
             return;
@@ -329,6 +354,7 @@ public class ChatActivity extends Activity {
         Chat.openChat = chat;
         Chat.addListener(changed);
         Chat.markRead(this, chat);
+        Chat.lastActive = android.os.SystemClock.elapsedRealtime();
         main.post(poll);
         refresh();
     }
@@ -336,6 +362,8 @@ public class ChatActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        resumed = false;
+        keepDraft();
         if (chat.equals(Chat.openChat)) Chat.openChat = null;
         Chat.removeListener(changed);
         main.removeCallbacks(poll);
@@ -350,6 +378,7 @@ public class ChatActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (open.get() == this) open.clear();
         if (mic != null) mic.release();
         dismissCheck();
         nie.translator.rtranslator.tools.Listen.stop();
@@ -485,13 +514,16 @@ public class ChatActivity extends Activity {
         }
         String when = m.time > 0 ? DateUtils.formatDateTime(this, m.time, DateUtils.FORMAT_SHOW_TIME) : "";
         String status = when;
-        if (m.mine && failed) status = t("Not sent. Tap to try again", "पाठवला नाही. पुन्हा प्रयत्नासाठी दाबा");
+        // mr131 (weak signal): it goes by itself, so it isn't shown as an error
+        final boolean waiting = m.mine && m.state == ChatDb.FAILED && Chat.noLine;
+        if (waiting) status = t("Waiting for signal. It goes by itself.", "सिग्नलची वाट पाहत आहे. आपोआप जाईल.");
+        else if (m.mine && failed) status = t("Not sent. Tap to try again", "पाठवला नाही. पुन्हा प्रयत्नासाठी दाबा");
         int tk = r == null ? (m.seq > 0 ? 1 : 0) : Chat.ticks(m.seq, me, r.members, receipts);
         if (m.mine && !failed) status = when + "  " + Chat.tickText(tk);
         // 12-20 (the owner): a message still on one tick after an hour says so
         boolean late = m.mine && !failed && LateCheck.late(m.seq, m.time, tk, System.currentTimeMillis());
         if (late) status = status + "  " + t("Not delivered yet", "अजून पोहोचला नाही");
-        TextView st = Ui.text(this, status, Ui.SMALL, failed ? Ui.RED : late ? Ui.INK : Ui.MUTED, failed || late);
+        TextView st = Ui.text(this, status, Ui.SMALL, failed && !waiting ? Ui.RED : late || waiting ? Ui.INK : Ui.MUTED, failed || late);
         // mr114 (review U5): TalkBack read the ticks as "check mark check mark eye"
         if (m.mine && !failed) st.setContentDescription(when + ", " + (tk == 0 ? t("sending", "पाठवत आहे") : tk == 1 ? t("sent", "पाठवला")
                 : tk == 2 ? t("delivered", "पोहोचला") : t("read", "वाचला")));
@@ -552,8 +584,13 @@ public class ChatActivity extends Activity {
         // mr109 (review): the chat this message is for, fixed now: a notification can switch the screen to another chat
         // while it translates
         final String toChat = chat;
+        if (SENDING.contains(toChat)) {   // mr130: left and opened again: the first tap is still working on it
+            Toast.makeText(this, t("Still sending…", "अजून पाठवत आहे…"), Toast.LENGTH_SHORT).show();
+            return;
+        }
         final int rev = composerRev;
         busy = true;
+        SENDING.add(toChat);
         sendLook(true);
         input.setHint(t("Translating…", "भाषांतर होत आहे…"));
         final String lang = Chat.langOf(this, body);
@@ -572,6 +609,7 @@ public class ChatActivity extends Activity {
                 // everyone else reads this language too: no translation, nothing to review
                 final boolean saved = Chat.send(app, toChat, text, lang, "", "same");
                 main.post(() -> {
+                    SENDING.remove(toChat);
                     busy = false;                       // 12-18: this path used to leave the button on "Translating…"
                     idleComposer();
                     if (saved) sent(toChat, body, wasCorrection); else notSaved();
@@ -586,27 +624,48 @@ public class ChatActivity extends Activity {
             }
             final Router.Routed res = out;
             main.post(() -> {
+                SENDING.remove(toChat);
                 busy = false;
                 idleComposer();
-                if (isFinishing()) return;
+                boolean translatedOk = res != null && res.text != null && !res.text.trim().isEmpty();
+                if (isFinishing() || isDestroyed() || !toChat.equals(chat)) {
+                    sendAfterLeaving(toChat, body, text, lang, translatedOk ? res : null, wasCorrection);
+                    return;
+                }
                 // mr114 (ChatGPT review MUST 4): the message changed while it was translating (typed, dictated, correction
                 // switched, other chat): this result is for old text, so nothing is shown or sent from it
-                if (!toChat.equals(chat)) return;   // the screen moved to another chat; the text stays as that chat's draft
                 if (rev != composerRev) {
                     Toast.makeText(this, t("The message changed while translating. Tap Send again.", "भाषांतर होत असताना संदेश बदलला. पुन्हा पाठवा दाबा."), Toast.LENGTH_SHORT).show();
                     return;
                 }
-                boolean translatedOk = res != null && res.text != null && !res.text.trim().isEmpty();
                 // mr112 (F6): "Check before sending" is on for everyone unless switched off in Settings. Off: a good
                 // translation goes straight out. A failed translation always asks.
                 if (translatedOk && !prefs().getBoolean(PREF_CHECK, false)) {
                     if (Chat.send(app, toChat, text, lang, res.text.trim(), res.route, res.rowsFor(res.text))) {
                         sent(toChat, body, wasCorrection);
                     } else notSaved();
-                } else if (toChat.equals(chat)) review(toChat, body, text, lang, res, wasCorrection);
-                // else: the screen moved to another chat; the text stays as that chat's draft, nothing is sent
+                } else review(toChat, body, text, lang, res, wasCorrection);
             });
         }).start();
+    }
+
+    /**
+     * mr130 (owner 12-26): Send was tapped and the chat was left before the translation came back. A good translation
+     * still goes out. Not when it failed, when "Check before sending" is on, or when the text was changed since: then
+     * it stays in that chat's box and a short note says so.
+     */
+    private void sendAfterLeaving(String toChat, String body, String text, String lang, Router.Routed good, boolean wasCorrection) {
+        ChatActivity now = open.get();
+        boolean shown = now != null && now != this && toChat.equals(now.chat);
+        String box = shown ? now.input.getText().toString() : Drafts.get(this, toChat);
+        if (!Drafts.isSent(box, body)) return;   // changed or emptied meanwhile: that is the newer wish
+        if (good != null && !prefs().getBoolean(PREF_CHECK, false)
+                && Chat.send(getApplicationContext(), toChat, text, lang, good.text.trim(), good.route, good.rowsFor(good.text))) {
+            sent(toChat, body, wasCorrection);
+            return;
+        }
+        Toast.makeText(getApplicationContext(), t("Message not sent yet. It's still in the chat's box.",
+                "संदेश अजून पाठवला नाही. तो त्या गप्पेच्या बॉक्समध्ये आहे."), Toast.LENGTH_LONG).show();
     }
 
     private void idleComposer() {
@@ -616,7 +675,7 @@ public class ChatActivity extends Activity {
 
     private void sent(String toChat, String body, boolean wasCorrection) {
         clearDraft(toChat, body);
-        if (wasCorrection) setCorrecting(false);
+        if (wasCorrection && toChat.equals(chat)) setCorrecting(false);
     }
 
     /** mr109: the sent text leaves the box (or the saved draft, if the screen moved to another chat meanwhile). */
@@ -626,13 +685,16 @@ public class ChatActivity extends Activity {
     }
 
     private void clearDraft(String forChat, String sent) {
-        if (forChat.equals(chat)) {
-            // only if the box still holds what was sent (words typed meanwhile stay)
-            if (Chat.stripWhatsAppHeaders(input.getText().toString()).trim().equals(sent)) input.setText("");
-        } else {
-            String d = DRAFTS.get(forChat);
-            if (d != null && Chat.stripWhatsAppHeaders(d).trim().equals(sent)) DRAFTS.remove(forChat);
-        }
+        Drafts.sent(this, forChat, sent);
+        if (forChat.equals(chat)) clearBox(sent);
+        // mr129: the chat was left and opened again while this went out: the new screen shows the same text
+        ChatActivity now = open.get();
+        if (now != null && now != this && forChat.equals(now.chat)) now.clearBox(sent);
+    }
+
+    /** Only if the box still holds what was sent (words typed meanwhile stay). */
+    private void clearBox(String sent) {
+        if (Drafts.isSent(input.getText().toString(), sent)) input.setText("");
     }
 
     private TextView label(String s) {

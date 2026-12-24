@@ -85,6 +85,8 @@ public class Chat extends JobService {
     private static final java.util.concurrent.atomic.AtomicBoolean trQueued = new java.util.concurrent.atomic.AtomicBoolean();
     /** Syncs that failed in a row (no network, relay down): the open chat polls less often meanwhile. */
     static volatile int failedSyncs = 0;
+    /** mr131: the last try didn't get through (no signal, or the relay was busy); unsent messages go by themselves later. */
+    static volatile boolean noLine;
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     /** The chat on screen right now (its messages count as read and get no notification). */
     static volatile String openChat = null;
@@ -302,15 +304,21 @@ public class Chat extends JobService {
         if (me(app) == null || System.currentTimeMillis() - p(app).getLong(PREF_ME_TIME, 0) > 10 * 60 * 1000L) {
             int s = refreshMe(app);
             if (me(app) == null) return 0;
-            if (s == 0) return 0;
+            if (s == 0) {
+                noLine = true;
+                return 0;
+            }
         }
         sendWaiting(app);
+        SetupHelp.tick(app);   // mr131: only while help is on, at most once a minute
         ChatApi.Reply s = ChatApi.get(app, "/v1/chat/sync");
         if (!s.ok()) {
             failedSyncs++;
+            if (tryLater(s.status)) noLine = true;
             return 0;
         }
         failedSyncs = 0;
+        noLine = false;
         JSONObject last = s.json.optJSONObject("chats");
         if (last == null) return 0;
         int fresh = 0;
@@ -336,6 +344,7 @@ public class Chat extends JobService {
                 }
             }
         }
+        if (fresh > 0) lastActive = android.os.SystemClock.elapsedRealtime();
         if (listChanged) refreshMe(app);
         changed();
         translateLater(app);
@@ -351,6 +360,25 @@ public class Chat extends JobService {
     private static void refreshReceipts(Context app, String chat, long cur) {
         ChatApi.Reply r = ChatApi.get(app, "/v1/chat/messages?chat=" + ChatApi.enc(chat) + "&after=" + cur);
         if (r.ok() && r.json.optJSONObject("receipts") != null) p(app).edit().putString(PREF_RECEIPTS + chat, r.json.optJSONObject("receipts").toString()).apply();
+    }
+
+    /** mr123: when a chat screen was last opened or a new message last came in (elapsedRealtime). */
+    static volatile long lastActive = 0;
+    static final long IDLE_MS = 5 * 60_000;
+
+    /**
+     * mr123: how often a chat screen asks the relay. With push, or with every live link up, messages arrive by themselves
+     * and asking is only a fallback. Without both: often at first, once a minute after five quiet minutes, so a phone
+     * left on this screen can't use up the relay's daily limit. (Before: 4 s in a chat, 10 s on Chats, for ever.)
+     */
+    static long screenPoll(boolean chatOpen, boolean arrives, long idleMs) {
+        if (arrives) return chatOpen ? 30_000 : 60_000;
+        if (idleMs >= IDLE_MS) return 60_000;
+        return chatOpen ? 4_000 : 10_000;
+    }
+
+    static long screenPoll(Context c, boolean chatOpen) {
+        return screenPoll(chatOpen, Push.on(c) || LiveLink.carriesAll(c), android.os.SystemClock.elapsedRealtime() - lastActive);
     }
 
     /** mr109 (review): one sync at a time; asking again while one is waiting to run does nothing. */
@@ -525,13 +553,24 @@ public class Chat extends JobService {
                     new Diagnostics.Row("chat_send").note("refused " + r.status + " " + r.error()).log();
                 } else {
                     ChatDb.get(app).setState(m.row, ChatDb.FAILED, 0, null);
-                    new Diagnostics.Row("chat_send").note("failed " + r.error()).log();
+                    new Diagnostics.Row("chat_send").note("failed " + (r.status == 0 ? "no connection" : r.status + " " + r.error())).log();
+                    // mr131 (weak signal): with Gappa closed the next try was the 3-hour check; now it's the moment
+                    // the phone has a network again
+                    if (tryLater(r.status)) {
+                        noLine = true;
+                        retryWhenOnline(app);
+                    }
                     return;   // offline, busy or not approved: the rest waits for the next round too
                 }
             } catch (Exception e) {
                 ChatDb.get(app).setState(m.row, ChatDb.FAILED, 0, null);
             }
         }
+    }
+
+    /** mr131: no answer, too slow, too busy or a relay hiccup: worth trying again by itself. Not 401/403. Pure. */
+    static boolean tryLater(int status) {
+        return status <= 0 || status == 408 || status == 429 || status >= 500;
     }
 
     /** A refusal that retrying won't fix. Not 401/403 (approval can come back), 408 or 429 (try later). Pure. */
@@ -583,6 +622,7 @@ public class Chat extends JobService {
         io.execute(() -> {
             int n = ChatDb.get(app).deleteChat(chat);
             if (n < 0) { deleteFailed(app); return; }
+            Drafts.forget(app, chat);
             NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) cancelNotif(nm, chat);
             new Diagnostics.Row("chat_delete").note("chat " + n).log();
@@ -596,6 +636,7 @@ public class Chat extends JobService {
         io.execute(() -> {
             int n = ChatDb.get(app).deleteAll();
             if (n < 0) { deleteFailed(app); return; }
+            Drafts.forgetAll(app);
             NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
                 for (int i = 0; i < 200; i++) nm.cancel(7600 + i);   // before mr109
@@ -680,7 +721,7 @@ public class Chat extends JobService {
                 .build());
     }
 
-    /** 12-20: a one-off chat check as soon as the phone has a network (after a push whose sync failed). */
+    /** 12-20: a one-off chat check as soon as the phone has a network (after a push whose sync failed; mr131: or a send). */
     private static final int JOB_RETRY = 7497;
 
     static void retryWhenOnline(Context c) {
@@ -690,6 +731,7 @@ public class Chat extends JobService {
             js.schedule(new JobInfo.Builder(JOB_RETRY, new ComponentName(c, Chat.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setOverrideDeadline(15 * 60 * 1000L)   // runs within 15 min even if Android can't tell the network is up
+                    .setBackoffCriteria(60_000, JobInfo.BACKOFF_POLICY_LINEAR)   // mr131: still nothing: after 1, 2, 3... minutes
                     .build());
         } catch (Throwable e) {
             new Diagnostics.Row("chat_push").note("retry not scheduled: " + e.getClass().getSimpleName()).log();
@@ -791,7 +833,12 @@ public class Chat extends JobService {
                 sync(getApplicationContext());
             } catch (Throwable ignored) {
             }
-            jobFinished(params, false);
+            boolean again = false;
+            try {   // mr131: the network was there but nothing got through: Android asks again, a little later each time
+                again = params.getJobId() == JOB_RETRY && noLine;
+            } catch (Throwable ignored) {
+            }
+            jobFinished(params, again);
         });
         return true;
     }

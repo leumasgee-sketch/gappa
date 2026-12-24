@@ -107,12 +107,14 @@ public class VoiceTranslationActivity extends GeneralActivity {
         if (redirected) return;
         afterSkippedDownload();
         nie.translator.rtranslator.family.ModelDownload.listen(downloadDone);
+        nie.translator.rtranslator.tools.PlayUpdate.resumed(this);   // mr131
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         nie.translator.rtranslator.family.ModelDownload.unlisten(downloadDone);
+        nie.translator.rtranslator.tools.PlayUpdate.paused(this);
     }
 
     /** mr106: the translator finished downloading while this screen is open: load it now. */

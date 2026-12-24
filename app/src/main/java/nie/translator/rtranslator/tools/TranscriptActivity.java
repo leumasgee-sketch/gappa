@@ -66,6 +66,13 @@ public class TranscriptActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (Ui.stale(this)) recreate();   // text size changed in Settings
+        else PlayUpdate.resumed(this);   // mr131
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        PlayUpdate.paused(this);
     }
 
     @Override

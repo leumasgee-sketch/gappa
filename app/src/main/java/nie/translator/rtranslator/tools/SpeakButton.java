@@ -65,12 +65,21 @@ public final class SpeakButton {
     static final int MAX_PIECES = 6;
     /** mr109 (review): bumped when a dictation is dropped, so a waiting "model still loading" retry stops. */
     private int generation;
+    /**
+     * mr126: the piece being recognised, kept for "Share my voice" (off unless switched on). Requests
+     * and answers are counted: an answer left over from a dropped dictation must not be saved with the next one's audio.
+     */
+    private float[] clip;
+    private int hideSession;
+    private final java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger(),
+            answered = new java.util.concurrent.atomic.AtomicInteger();
     private CharSequence hint;   // the box's own hint, put back when not listening
 
     public SpeakButton(Activity activity, EditText box) {
         this.activity = activity;
         this.box = box;
         this.marathi = MyLanguage.isMarathi(activity);
+        Unsure.clearOnEdit(box);
         button = Ui.pill(activity, "", Ui.TEAL, Ui.WHITE);
         button.setPadding(Ui.dp(activity, 12), Ui.dp(activity, 8), Ui.dp(activity, 12), Ui.dp(activity, 8));
         button.setCompoundDrawablePadding(0);
@@ -166,6 +175,7 @@ public final class SpeakButton {
         recorder.startRecording();
         listening = true;
         piecesThisTurn = 0;
+        hideSession = nie.translator.rtranslator.family.Hide.session();
         startedAt = android.os.SystemClock.elapsedRealtime();
         if (hint == null) hint = box.getHint();
         look(R.drawable.ic_g_stop, Ui.RED, Ui.WHITE, "0:00", pick("Stop", "थांबा"));
@@ -192,6 +202,7 @@ public final class SpeakButton {
         } else {
             global.getSpeechRecognizer().preload(lang);
         }
+        if (marathi) nie.translator.rtranslator.culture.PhraseFix.preload(activity);
         new Diagnostics.Row("reply_mic").note("start " + (marathi ? "mr" : "en")).log();
     }
 
@@ -282,13 +293,15 @@ public final class SpeakButton {
             listener = new RecognizerListener() {
                 @Override
                 public void onSpeechRecognizedResult(String text, String languageCode, double confidenceScore, boolean isFinal) {
+                    boolean own = answered.incrementAndGet() == asked.get();
                     if (!waiting) return;
                     waiting = false;
-                    main.post(() -> recognised(text));
+                    main.post(() -> recognised(text, own));
                 }
 
                 @Override
                 public void onError(int[] reasons, long value) {
+                    answered.incrementAndGet();
                     if (!waiting) return;
                     waiting = false;
                     main.post(() -> failed(pick("Didn't catch that.", "नीट ऐकू आले नाही.")));
@@ -300,21 +313,41 @@ public final class SpeakButton {
         // mr107 (12-18 logs): a message box is messaging, so the 1.4 GB speech model unloads after the short
         // messaging idle time (2 min), not the 10-minute in-person one
         recognizer.setMessagingUse(true);
+        clip = data;
+        asked.incrementAndGet();
         recognizer.recognizeFor(listener, data, 1, marathi ? Global.MARATHI : Global.ENGLISH);
     }
 
-    private void recognised(String text) {
+    private void recognised(String text, boolean own) {
+        float[] audio = own ? clip : null;
+        clip = null;
         if (released) return;
         String raw = text == null ? "" : text.trim();
         if (raw.isEmpty() || raw.equals(Recognizer.UNDEFINED_TEXT)) {
             failed(pick("Didn't catch that.", "नीट ऐकू आले नाही."));
             return;
         }
+        share(audio, raw);
         String t = nie.translator.rtranslator.culture.AsrFixes.apply(activity, raw, marathi ? "mr" : "en");   // known mishearings
-        box.setText(join(box.getText().toString(), t));
+        // mr123: words the model wasn't sure of are underlined; what was in the box keeps its own underlines
+        box.setText(Unsure.join(box.getText(), join(box.getText().toString(), t), t));
         box.setSelection(box.getText().length());
-        new Diagnostics.Row("reply_mic").note("heard " + t.length() + " chars").log();
+        int unsure = Unsure.count(t);
+        if (unsure > 0) Hint.toast(activity, "unsure", pick("Underlined: Gappa isn't sure it heard that right. Check before you send.",
+                "अधोरेखित शब्द नीट ऐकू आले नसतील. पाठवण्याआधी तपासा."), Toast.LENGTH_LONG);
+        new Diagnostics.Row("reply_mic").note("heard " + t.length() + " chars, " + unsure + " unsure words").log();
         next();
+    }
+
+    /** mr126: a no-op unless "Share my voice" is on. Whatever goes wrong here, the words still reach the box. */
+    private void share(float[] audio, String raw) {
+        if (audio == null || nie.translator.rtranslator.family.Hide.stale(hideSession)) return;
+        try {
+            nie.translator.rtranslator.family.VoiceShare.keep(activity, audio, raw, marathi ? "mr" : "en",
+                    nie.translator.rtranslator.family.VoiceShare.MESSAGE);
+        } catch (Throwable e) {   // also out of memory while copying the audio
+            new Diagnostics.Row("reply_mic").note("voice clip not kept: " + e.getClass().getSimpleName()).log();
+        }
     }
 
     /** The spoken words go after what's already typed. Pure, for tests. */

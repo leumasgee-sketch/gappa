@@ -15,6 +15,7 @@ This policy covers the Gappa relay run by **{{OPERATOR}}** (contact: {{CONTACT}}
 - Each person's name, an access code, the phone's random device id, approval status, and monthly spending counts.
 - The last few request summaries per phone (time, size, model, result), for troubleshooting. No message text.
 - Problem reports a person sends from the app.
+- **Setup help** (only when a person asks for it in Settings and taps Allow): for 24 hours the phone sends how Gappa is set up (for example text size, language, microphone sensitivity, offline only), which permissions are missing, the Gappa version and the phone model, so {{OPERATOR}} can adjust those settings from the relay's admin page. It never includes messages, contacts or the screen. Sharing choices, history and WhatsApp choices can't be changed this way, and anything that would send more text online, or change the language, waits for the person's own tap. Every change shows on the phone and can be undone. The request and its list of changes are deleted about a week after the 24 hours end.
 
 ## Optional uploads (each person chooses, all off by default)
 

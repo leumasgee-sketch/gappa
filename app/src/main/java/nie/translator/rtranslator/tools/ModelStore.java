@@ -80,6 +80,9 @@ public final class ModelStore {
 
     private static final Map<String, String> loadErrors = new ConcurrentHashMap<>();
 
+    /** mr123: held while the speech model loads and while a small update swaps its files. */
+    public static final Object SWAP = new Object();
+
     private ModelStore() {
     }
 
@@ -299,6 +302,125 @@ public final class ModelStore {
         new Diagnostics.Row("model_import").note((name == null ? "?" : name) + ": " + report.toString().replace('\n', ' ').replace("✓", "").replace("✗", "FAIL")).log();
         if (installed > 0) report.append("\nClose the app and open it again to use them.");
         return report.toString();
+    }
+
+    // ------------------------------------------------------------------ small updates (mr123)
+
+    /** In a model's folder: the id of the small update it has. A full pack replaces the folder, and with it this file. */
+    static final String PATCH_FILE = "PATCH.txt";
+    private static final String PATCH_READY = "READY";
+
+    /** The small update in this model folder, "" when none. */
+    public static String patchId(Context context, String dir) {
+        return patchId(new File(context.getFilesDir(), dir));
+    }
+
+    static String patchId(File live) {
+        File f = new File(live, PATCH_FILE);
+        if (!f.isFile()) return "";
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+            String l = r.readLine();
+            return l == null ? "" : l.trim();
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    /**
+     * mr123: replaces a few files of one model (the echo-trained decoder is 45 MB; the whole folder is 701 MB). The zip
+     * holds "folder/file" entries and that folder's SHA256SUMS.txt for exactly those files. Everything is unpacked and
+     * checked first; then the files are swapped one by one. If the phone stops in between, finishPatches does the rest
+     * at the next start. Throws when anything is wrong, with the old files still in place.
+     */
+    public static void importPatch(File files, File zipFile, String folder, String id) throws Exception {
+        Model m = find(folder);
+        if (m == null) throw new IOException("unknown model " + folder);
+        File live = new File(files, folder), stage = new File(files, folder + ".patch");
+        deleteRecursive(stage);
+        if (!stage.mkdirs()) throw new IOException("Cannot create " + stage);
+        try {
+            Map<String, String> got = new HashMap<>();
+            try (ZipInputStream zip = new ZipInputStream(new java.io.BufferedInputStream(new FileInputStream(zipFile), 1 << 16))) {
+                ZipEntry e;
+                byte[] buf = new byte[1 << 16];
+                while ((e = zip.getNextEntry()) != null) {
+                    if (e.isDirectory()) continue;
+                    String[] p = e.getName().split("/");
+                    if (p.length != 2 || !p[0].equals(folder)) throw new IOException("unexpected file " + e.getName());
+                    boolean model = java.util.Arrays.asList(m.files).contains(p[1]);
+                    if (!model && !p[1].equals("SHA256SUMS.txt")) throw new IOException("unexpected file " + p[1]);
+                    MessageDigest md = MessageDigest.getInstance("SHA-256");
+                    try (FileOutputStream out = new FileOutputStream(new File(stage, p[1]))) {
+                        int n;
+                        while ((n = zip.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            md.update(buf, 0, n);
+                        }
+                        out.getFD().sync();
+                    }
+                    if (model) got.put(p[1], hex(md.digest()));
+                }
+            }
+            if (got.isEmpty()) throw new IOException("empty update");
+            String problem = check(stage, "SHA256SUMS.txt", got, got.keySet().toArray(new String[0]));
+            if (problem != null) throw new IOException(problem);
+            for (String f : got.keySet()) if (!new File(live, f).isFile()) throw new IOException(f + " isn't on this phone yet");
+            if (!new File(stage, "SHA256SUMS.txt").delete()) throw new IOException("Cannot clean " + stage);
+            writeText(new File(stage, PATCH_READY), id);   // from here on it is finished, not undone
+        } catch (Exception e) {
+            deleteRecursive(stage);
+            throw e;
+        }
+        finishPatch(files, folder);
+    }
+
+    /** At start, before a model loads: finishes a small update the phone stopped in the middle of. */
+    public static void finishPatches(Context context) {
+        for (Model m : MODELS) {
+            File stage = new File(context.getFilesDir(), m.dir + ".patch");
+            if (!stage.isDirectory()) continue;
+            try {
+                if (new File(stage, PATCH_READY).isFile()) finishPatch(context.getFilesDir(), m.dir);
+                else deleteRecursive(stage);
+                new Diagnostics.Row("pack_update").note("finished an interrupted small update of " + m.dir).log();
+            } catch (IOException e) {
+                new Diagnostics.Row("pack_update").note("small update of " + m.dir + ": " + e.getMessage()).log();
+            }
+        }
+    }
+
+    static void finishPatch(File files, String folder) throws IOException {
+        File live = new File(files, folder), stage = new File(files, folder + ".patch"), ready = new File(stage, PATCH_READY);
+        synchronized (SWAP) {
+            String id;
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(ready), StandardCharsets.UTF_8))) {
+                id = r.readLine();
+            }
+            File v = new File(live, VERIFIED_FILE);
+            List<String> names = new ArrayList<>();
+            if (v.isFile()) {
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(v), StandardCharsets.UTF_8))) {
+                    String l;
+                    while ((l = r.readLine()) != null) if (l.contains(" ")) names.add(l.trim().split(" ")[0]);
+                }
+            }
+            File[] fresh = stage.listFiles();
+            if (fresh != null) for (File f : fresh) {
+                if (f.equals(ready)) continue;
+                if (!f.renameTo(new File(live, f.getName()))) throw new IOException("Cannot move " + f.getName());
+            }
+            if (!names.isEmpty()) writeVerified(live, names);
+            writeText(new File(live, PATCH_FILE), id == null ? "" : id);
+            deleteRecursive(stage);
+            loadErrors.remove(folder);
+        }
+    }
+
+    private static void writeText(File f, String s) throws IOException {
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(s.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        }
     }
 
     private static String importFamilyTsv(Context context, Uri uri) throws IOException {

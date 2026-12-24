@@ -82,6 +82,8 @@ public final class CallSession {
         public boolean translatedByClaude;
         /** mine: their phone says they've had time to read it (build 3: the read tick). */
         public boolean read;
+        /** mine: their phone says the words arrived (owner 12-26). */
+        public boolean got;
         /** mine: they read the language it was said in, so it was sent as is (review 12-19: status stuck on "translating"). */
         public boolean asSaid;
         long saidAt;   // when the words were written down here (mine) or arrived here (theirs)
@@ -119,10 +121,16 @@ public final class CallSession {
     private boolean theyTalk, meMarathi, captionsOff;
     private long theirLastLineAt;
     private String captionsNote = "";
+    /** mr134: this phone (or theirs) has too little memory to write down what its person says during a call. */
+    private boolean tooSmall, theyTooSmall;
+    /** Their Gappa confirms each line as it arrives (mr138 and newer). */
+    private boolean theyConfirm;
+    private final CallSent sent = new CallSent();
+    private int pressLine;
 
     // controls
     private boolean muted, cameraOff, speaker = true, holdMode, holding, frontCamera = true;
-    private boolean started, remoteVideo, theirCameraOff;
+    private boolean started, remoteVideo, theirCameraOff, theirSignalWeak;
 
     private Runnable listener;
     // Gappa Test: the test phone "test partner" (plays a scripted Marathi chat into the call; see TestPartner)
@@ -144,7 +152,7 @@ public final class CallSession {
 
     private void sayHello() {
         helloSent = true;
-        sendData(new JSONObjectBuilder().put("k", "hello").put("readsMr", MyLanguage.isMarathi(app)).put("cloud", myCloud()).json);
+        sendData(new JSONObjectBuilder().put("k", "hello").put("readsMr", MyLanguage.isMarathi(app)).put("cloud", myCloud()).put("small", tooSmall).put("got", true).json);
     }
 
     /** This person allows Claude (a code or key, and "Translate offline only" off). */
@@ -303,6 +311,12 @@ public final class CallSession {
     }
 
     // ------------------------------------------------------------------------------------------- starting
+
+    /** A call is ringing, connecting or live on this phone. */
+    public static boolean onCall() {
+        CallSession c = current;
+        return c != null && c.state != State.ENDED;
+    }
 
     public static CallSession current() {
         return current;
@@ -472,8 +486,8 @@ public final class CallSession {
         cutter.setExtraPause(waitLonger() ? CallCutter.LONGER_MS : 0);
         if (TestPartner.on(app)) {
             partner = new TestPartner(app, new TestPartner.Voice() {
-                public void said(String text) {
-                    if (state == State.LIVE) heard(text, true);
+                public void said(String text, boolean mr) {
+                    if (state == State.LIVE) heard(text, mr);
                 }
 
                 public void talking(boolean on) {
@@ -499,17 +513,21 @@ public final class CallSession {
                         new Diagnostics.Row("call").note("mic error: " + m).log();
                     }
                 })
-                .setSamplesReadyCallback(s -> {
-                    if (tp != null || !captionsWanted()) return;   // the partner's lines are captioned from their known text
-                    cutter.pcm16(s.getData(), s.getChannelCount(), s.getSampleRate());
-                })
+                .setSamplesReadyCallback(s -> micSound(s.getData(), s.getChannelCount(), s.getSampleRate()))
                 .setPlaybackSamplesReadyCallback(s -> {
-                    if (cutter != null) cutter.playback(CallCutter.rms16(s.getData()));
+                    float loud = CallCutter.rms16(s.getData());
+                    TestMic.played(loud);   // Gappa Test only
+                    if (cutter != null) cutter.playback(loud);
                 });
         if (tp != null) ab.setAudioBufferCallback((buf, format, channels, rate, bytes, ts) -> {
             tp.fill(buf, channels, rate, bytes);
             return ts;
         });
+        else if (TestMic.on()) ab.setAudioBufferCallback((buf, format, channels, rate, bytes, ts) -> {   // Gappa Test only
+            TestMic.fill(buf, channels, rate, bytes);
+            return ts;
+        });
+        TestMic.deadMic(this::micSound);   // Gappa Test only
         adm = ab.createAudioDeviceModule();
         factory = PeerConnectionFactory.builder()
                 .setAudioDeviceModule(adm)
@@ -544,7 +562,7 @@ public final class CallSession {
             public void onStateChange() {
                 main.post(() -> {
                     if (channel != null && channel.state() == DataChannel.State.OPEN) {
-                        if (cameraOff) sendData(new JSONObjectBuilder().put("k", "cam").put("off", true).json);
+                        if (cameraOff()) sendData(new JSONObjectBuilder().put("k", "cam").put("off", true).json);
                         sayHello();
                     }
                 });
@@ -570,6 +588,7 @@ public final class CallSession {
         }
         // Gappa Test 12-19: this asked captionsWanted(), which is false until the call is LIVE, so the model never
         // loaded and no call ever got a caption. Load it while the call connects.
+        if (partner == null && CallMemory.tiny(app)) captionsOff = tooSmall = true;   // mr134
         if (!captionsOff && partner == null) loadSpeechModel();
     }
 
@@ -590,7 +609,7 @@ public final class CallSession {
         capturer.startCapture(640, 480, 24);   // modest: kinder to budget phones and slow networks
         videoTrack = factory.createVideoTrack("gappa-v", videoSource);
         videoTrack.addSink(localSink);
-        pc.addTrack(videoTrack, Collections.singletonList("gappa"));
+        videoSender = pc.addTrack(videoTrack, Collections.singletonList("gappa"));
     }
 
     // ------------------------------------------------------------------------------------------- signalling
@@ -637,7 +656,13 @@ public final class CallSession {
         String t = o.optString("t");
         switch (t) {
             case "joined":
-                if (outgoing || underWay()) break;   // build 10: a re-joined relay line after a blip
+                if (outgoing || underWay()) {   // build 10: a re-joined relay line after a blip
+                    if (reconnecting) {   // mr131: the way to agree on a new path is back: don't wait for the next round
+                        main.removeCallbacks(iceRestart);
+                        main.post(iceRestart);
+                    }
+                    break;
+                }
                 if (o.optInt("peers") == 0) {   // they gave up before the answer reached them
                     end("They hung up.", "त्यांनी कॉल बंद केला.", true);
                     return;
@@ -705,6 +730,13 @@ public final class CallSession {
         // once live the call no longer needs the relay; before that, a lost socket means no call
         if (state == State.RINGING_OUT || state == State.CONNECTING && !remoteSet) {
             if (failed) end("Couldn't reach Gappa's server.", "गप्पा सर्व्हरशी संपर्क झाला नाही.", true);
+        } else if (!failed && state == State.LIVE) {
+            // mr131: the relay says this call is over (their phone ended it): no new path can be agreed on any more
+            lineRefused = true;
+            if (reconnecting) {
+                main.removeCallbacks(lostTimeout);
+                main.postDelayed(lostTimeout, CallNet.LOST_REFUSED_MS);
+            }
         } else if (failed && underWay()) {
             main.removeCallbacks(reopenSignal);
             main.postDelayed(reopenSignal, Math.min(8000L, 1000L << Math.min(signalRetries, 3)));
@@ -849,9 +881,14 @@ public final class CallSession {
                     captionsNote = "";
                     new Diagnostics.Row("call").workMs(beginAt > 0 ? liveSince - beginAt : 0).note("live (" + (outgoing ? "dial" : "answer") + " to connected)").log();
                     main.postDelayed(this::logRoute, 3000);
+                    net.restart(liveSince);
+                    main.postDelayed(measure, CallNet.EVERY_MS);
+                    startReader();
+                    if (low) applyNet();   // their phone asked for it just before this one was live
                     if (partner != null) partner.live();
                 } else if (reconnecting) {
                     new Diagnostics.Row("call").note("reconnected").log();
+                    net.restart(SystemClock.elapsedRealtime());
                 }
                 reconnecting = false;
                 main.removeCallbacks(lostTimeout);
@@ -865,7 +902,7 @@ public final class CallSession {
                 }, 2000);
                 if (!reconnecting && state == State.LIVE) {
                     main.removeCallbacks(lostTimeout);
-                    main.postDelayed(lostTimeout, LOST_MS);
+                    main.postDelayed(lostTimeout, lostMs());
                     iceRestarts = 0;
                     main.removeCallbacks(iceRestart);
                     main.postDelayed(iceRestart, 2500);   // build 10: don't just wait; find a new path
@@ -877,11 +914,11 @@ public final class CallSession {
                     failedPairs(() -> end("The connection was lost.", "संपर्क तुटला.", true));
                     return;
                 }
-                // build 10: once live, a failed path is not the end: try a fresh one until LOST_MS runs out
+                // build 10: once live, a failed path is not the end: try a fresh one until lostMs() runs out
                 if (!reconnecting) {
                     reconnecting = true;
                     main.removeCallbacks(lostTimeout);
-                    main.postDelayed(lostTimeout, LOST_MS);
+                    main.postDelayed(lostTimeout, lostMs());
                 }
                 main.removeCallbacks(iceRestart);
                 main.post(iceRestart);
@@ -893,12 +930,16 @@ public final class CallSession {
     }
 
     private boolean reconnecting;
-    /** Build 10: how long a live call keeps trying after its connection drops (was 15 s). */
-    static final long LOST_MS = 25_000;
+    private boolean lineRefused;
+
+    private long lostMs() {
+        return lineRefused ? CallNet.LOST_REFUSED_MS : CallNet.LOST_MS;
+    }
+
     private int iceRestarts;
     /**
      * Build 10: after a drop the CALLER asks for fresh network paths (ICE restart: a new offer through the relay);
-     * the other phone answers it as usual. Again every 6 s while the call is still down.
+     * the other phone answers it as usual. Again and again (restartEvery) while the call is still down.
      */
     private final Runnable iceRestart = this::restartIceNow;
 
@@ -914,7 +955,7 @@ public final class CallSession {
             makeOffer(true);
         }
         main.removeCallbacks(iceRestart);
-        main.postDelayed(iceRestart, 6000);
+        main.postDelayed(iceRestart, CallNet.restartEvery(iceRestarts));
     }
     private final Runnable lostTimeout = () -> {
         if (reconnecting && state != State.ENDED) end("The connection was lost.", "संपर्क तुटला.", true);
@@ -923,7 +964,7 @@ public final class CallSession {
     // ------------------------------------------------------------------------------------------- captions
 
     private boolean captionsWanted() {
-        return !captionsOff && state == State.LIVE && !muted && (!holdMode || holding);
+        return !captionsOff && state == State.LIVE && micOpen();
     }
 
     /** Gappa's speech model for the language this person speaks (loads while the call connects). */
@@ -954,10 +995,15 @@ public final class CallSession {
         }
     }
 
+    /** What the microphone heard (audio thread). The test partner's lines are captioned from their known text instead. */
+    private void micSound(byte[] data, int channels, int rate) {
+        if (partner == null && captionsWanted()) cutter.pcm16(data, channels, rate);
+    }
+
     /** From the cutter (audio thread): one finished phrase. */
     private void phrase(float[] audio) {
         main.post(() -> {
-            if (state != State.LIVE || captionsOff || muted) return;   // build 8 (B4): nothing after mute
+            if (state != State.LIVE || captionsOff || muted()) return;   // build 8 (B4): nothing after mute
             if (phrases.size() >= 3) phrases.pollFirst();   // behind: the oldest phrase is the least useful
             phrases.addLast(audio);
             if (!recWaiting) recogniseNext();
@@ -990,6 +1036,10 @@ public final class CallSession {
                 public void onError(int[] reasons, long value) {
                     main.post(() -> {
                         if (!recWaiting) return;
+                        if (rechecking) {   // mr126: the other model failed: the first hearing stands
+                            recognised("", Double.NEGATIVE_INFINITY);
+                            return;
+                        }
                         recWaiting = false;
                         recogniseNext();
                     });
@@ -1003,6 +1053,8 @@ public final class CallSession {
         reqMarathi = meMarathi;
         reqEpoch = speechEpoch;
         reqAt = SystemClock.elapsedRealtime();
+        reqAudio = a;
+        rechecking = false;
         r.setMessagingUse(false);   // a call is a conversation: the model stays loaded between phrases
         r.recognizeFor(recListener, a, 1, meMarathi ? Global.MARATHI : Global.ENGLISH);
     }
@@ -1010,18 +1062,69 @@ public final class CallSession {
     private boolean reqMarathi;
     private int reqEpoch;
     private long reqAt;
+    // mr126: a line that doesn't sound like this person's language is heard again in the other one (CallPolicy.DOUBT)
+    private float[] reqAudio;
+    private boolean rechecking;
+    private String firstText = "";
+    private double firstScore;
+    /** Doubtful lines with words in them: the other speech model is only loaded after the second one. */
+    private int doubts;
+    private int doubtsInRow;
+
+    /** True when the open line was sent to the other language's recogniser (its answer comes back here). */
+    private boolean recheck(String text, double score) {
+        boolean words = text != null && !text.trim().isEmpty() && !text.equals(Recognizer.UNDEFINED_TEXT);
+        if (partner != null || reqAudio == null) return false;
+        if (!CallPolicy.doubtful(score)) {
+            doubtsInRow = 0;
+            return false;
+        }
+        if (words) {
+            doubts++;
+            doubtsInRow++;
+        }
+        // a small phone holds one speech model at a time (changing takes 10 s and more): it only suggests the switch
+        if (doubts < 2 || CallMemory.small(app) || recognizer == null) return false;
+        firstText = text;
+        firstScore = score;
+        rechecking = true;
+        recWaiting = true;
+        recognizer.recognizeFor(recListener, reqAudio, 1, reqMarathi ? Global.ENGLISH : Global.MARATHI);
+        return true;
+    }
+
+    /** What the screen says when this person seems to be speaking the other language and this phone can't follow. */
+    private String speakHint() {
+        if (doubtsInRow < 2 || partner != null || !CallMemory.small(app)) return "";
+        String way = meMarathi ? pick("Speaking English? Tap ⋯, then I'm speaking: English.", "इंग्रजीत बोलताय? ⋯ दाबा आणि “मी बोलतो” मध्ये इंग्रजी निवडा.")
+                : pick("Speaking Marathi? Tap ⋯, then I'm speaking: Marathi.", "मराठीत बोलताय? ⋯ दाबा आणि “मी बोलतो” मध्ये मराठी निवडा.");
+        return way;
+    }
 
     /** A recogniser result for the open request (main thread). Stale ones (muted, language switched, call over) are dropped. */
     private void recognised(String text, double score) {
         if (!recWaiting) return;   // not ours (another part of the app asked), or already answered
         recWaiting = false;
         if (state == State.ENDED) return;
-        // mr122 (a 25-min test of Marathi through the English recogniser): the recogniser's own score per
-        // phrase, logged only, to learn whether a wrong-language warning can be told from it (no text)
-        new Diagnostics.Row("call_heard").engine(reqMarathi ? "mr" : "en").chars(text == null ? 0 : text.length())
-                .note(String.format(java.util.Locale.US, "score %.3f", score)).log();
-        if (reqEpoch == speechEpoch && !muted) heard(text, reqMarathi);
+        if (rechecking) {
+            rechecking = false;
+            boolean other = CallPolicy.otherWins(firstScore, score);
+            new Diagnostics.Row("call_heard_again").engine(reqMarathi ? "en" : "mr").note(String.format(java.util.Locale.US, "score %.3f against %.3f: %s", score, firstScore,
+                    other ? "other language kept" : "first kept")).log();
+            if (other) reqMarathi = !reqMarathi;   // the words, and the language they are sent as
+            else text = firstText;
+        } else if (reqEpoch == speechEpoch && !muted() && recheck(text, score)) {
+            new Diagnostics.Row("call_heard").engine(reqMarathi ? "mr" : "en").chars(text == null ? 0 : text.length())
+                    .note(String.format(java.util.Locale.US, "score %.3f, heard again in the other language", score)).log();
+            return;
+        } else {
+            // mr122 (a 25-min test of Marathi through the English recogniser): the recogniser's own score per phrase (no text)
+            new Diagnostics.Row("call_heard").engine(reqMarathi ? "mr" : "en").chars(text == null ? 0 : text.length())
+                    .note(String.format(java.util.Locale.US, "score %.3f", score)).log();
+        }
+        if (reqEpoch == speechEpoch && !muted()) heard(text, reqMarathi);
         else new Diagnostics.Row("call").note("dropped a phrase recognised after mute or a language switch").log();
+        reqAudio = null;
         recogniseNext();
     }
 
@@ -1133,6 +1236,8 @@ public final class CallSession {
                     theyReadMarathi = o.optBoolean("readsMr");
                     theirCloud = o.optBoolean("cloud", false);   // an older build says nothing: treat as no
                     theirCloudKnown = o.has("cloud");
+                    theyTooSmall = o.optBoolean("small", false);
+                    theyConfirm = o.optBoolean("got", false);
                     knowTheirLanguage = true;
                     if (!helloSent) sayHello();
                     break;
@@ -1141,8 +1246,17 @@ public final class CallSession {
                     carefulByThem = careful;
                     new Diagnostics.Row("call").note("careful mode " + (careful ? "on" : "off") + " (their phone)").log();
                     break;
+                case "low":   // mr131: they switched low service mode on or off: both phones follow
+                    if (low != o.optBoolean("on")) {
+                        low = o.optBoolean("on");
+                        if (low) cameraWanted = false;
+                        new Diagnostics.Row("call").note("low service " + (low ? "on" : "off") + " (their phone)").log();
+                        applyNet();
+                    }
+                    break;
                 case "cam":
                     theirCameraOff = o.optBoolean("off");
+                    theirSignalWeak = theirCameraOff && o.optBoolean("weak");
                     break;
                 case "share": {   // build 8: "translate both sides with my Claude"
                     String a = o.optString("a");
@@ -1168,13 +1282,17 @@ public final class CallSession {
                     l.saidAt = SystemClock.elapsedRealtime();
                     if (l.said.isEmpty()) return;
                     addLine(l);
+                    sendData(new JSONObjectBuilder().put("k", "got").put("id", l.id).json);   // Gappa before mr138 ignores this
                     if (partner != null) partner.theySaid();
                     if (l.marathi == MyLanguage.isMarathi(app)) {   // said in the language I read: nothing to translate
                         theirLastLineAt = SystemClock.elapsedRealtime();
                         main.postDelayed(() -> {
                             if (state == State.LIVE && lines.contains(l)) sendData(new JSONObjectBuilder().put("k", "read").put("id", l.id).json);
                         }, readMs(l.said));
-                    } else main.postDelayed(() -> translateHere(l), careful ? CAREFUL_LISTENER_AFTER_MS : LISTENER_AFTER_MS);
+                    } else {
+                        reader.expect(l.id, l.saidAt + (careful ? CAREFUL_LISTENER_AFTER_MS : LISTENER_AFTER_MS) + 8000);   // read in the order it was said
+                        main.postDelayed(() -> translateHere(l), careful ? CAREFUL_LISTENER_AFTER_MS : LISTENER_AFTER_MS);
+                    }
                     break;
                 }
                 case "tr": {
@@ -1193,10 +1311,17 @@ public final class CallSession {
                     }
                     break;
                 }
+                case "got": {   // my words are on their phone
+                    Line l = find(o.optString("id"), true);
+                    if (l == null || l.got) return;
+                    l.got = true;
+                    new Diagnostics.Row("call_line_got").workMs(SystemClock.elapsedRealtime() - l.saidAt).log();
+                    break;
+                }
                 case "read": {   // their phone had time to read one of my lines
                     Line l = find(o.optString("id"), true);
                     if (l == null || l.read) return;
-                    l.read = true;
+                    l.read = l.got = true;   // an older Gappa sends only this one
                     break;
                 }
                 case "react": {   // Got it / Say again / Slower
@@ -1297,7 +1422,7 @@ public final class CallSession {
 
     private void addLine(Line l) {
         lines.add(l);
-        while (lines.size() > 60) lines.remove(0);   // memory only, for "Earlier"; nothing is kept after the call
+        while (lines.size() > 600) lines.remove(0);   // mr131: over an hour of talk (was 60); memory only, nothing is kept after the call
         changed();
     }
 
@@ -1320,6 +1445,7 @@ public final class CallSession {
     /** Called by the screen about 5 times a second: tells the other phone when this person is speaking. */
     void tick() {
         if (state != State.LIVE || cutter == null) return;
+        checkSent();
         boolean talk = partner != null ? partnerTalk : cutter.speaking() && captionsWanted();
         long now = SystemClock.elapsedRealtime();
         // mr122 (tablet on loudspeaker): while this person is
@@ -1350,8 +1476,11 @@ public final class CallSession {
 
     void setMuted(boolean m) {
         muted = m;
-        if (audioTrack != null) audioTrack.setEnabled(micAllowed && !m && (!holdMode || holding));
-        if (m) dropSpeech("mute");
+        applyMic();
+        if (m) {
+            dropSpeech("mute");
+            sent.forget();
+        }
         changed();
     }
 
@@ -1359,7 +1488,7 @@ public final class CallSession {
     void setHoldMode(boolean on) {
         holdMode = on;
         holding = false;
-        if (audioTrack != null) audioTrack.setEnabled(micAllowed && !muted && !on);
+        applyMic();
         if (on) dropSpeech(null);
         changed();
     }
@@ -1370,12 +1499,78 @@ public final class CallSession {
 
     /** cancelled: the press was interrupted (finger slid off, screen left): what was held is dropped, not sent (review B4). */
     void hold(boolean down, boolean cancelled) {
-        if (!holdMode) return;
-        holding = down;
-        if (audioTrack != null) audioTrack.setEnabled(micAllowed && down && !muted);
+        if (down && !pushToTalk()) return;
+        holding = down;   // letting go always counts, so a press can't outlive the button
+        if (down) stopReading();
+        if (down) {
+            sent.press(SystemClock.elapsedRealtime());
+            pressLine = lineNo;
+        } else if (cancelled) sent.forget();
+        else sent.release(SystemClock.elapsedRealtime(), micAllowed && !muted && !captionsOff);   // (the mic has just closed: captionsWanted() says no already)
+        applyMic();
+        if (talkOnly()) buzz(down ? 60 : 25);
         if (!down && cancelled) dropSpeech("hold cancelled");
         else if (!down && cutter != null) cutter.flush();   // releasing the button ends the phrase at once
         changed();
+    }
+
+    boolean theyConfirm() {
+        return theyConfirm;
+    }
+
+    /** What the button says about the last thing said with it (CallSent). */
+    int sentPhase() {
+        return holding ? CallSent.NONE : sent.phase();
+    }
+
+    private void checkSent() {
+        int said = 0, open = 0;
+        for (Line l : lines) {
+            if (!l.mine || Integer.parseInt(l.id.substring(1)) <= pressLine) continue;
+            said++;
+            if (!l.got) open++;
+        }
+        if (!sent.update(SystemClock.elapsedRealtime(), said, open, recWaiting || !phrases.isEmpty(), theyConfirm)) return;
+        int p = sent.phase();
+        if (p != CallSent.NONE) {
+            new Diagnostics.Row("call_sent").note(p == CallSent.ARRIVED ? "arrived" : p == CallSent.LATE ? "not confirmed" : "no words").log();
+            if (talkOnly()) sentSound(p == CallSent.ARRIVED);
+        }
+        changed();
+    }
+
+    /**
+     * For someone who listens instead of reading: two short beeps when it arrived, one low one when it didn't. Only while
+     * their words are read aloud: the mic is closed then unless the button is held, so the beeps never go into the call.
+     */
+    private void sentSound(boolean ok) {
+        if (ok) buzz(25);
+        else buzz(200);
+        try {
+            android.media.ToneGenerator g = new android.media.ToneGenerator(android.media.AudioManager.STREAM_VOICE_CALL, 50);
+            g.startTone(ok ? android.media.ToneGenerator.TONE_PROP_ACK : android.media.ToneGenerator.TONE_PROP_NACK, 400);
+            main.postDelayed(g::release, 700);
+        } catch (Throwable ignored) {   // no tone on this phone: the button still says it
+        }
+    }
+
+    /** The one place that opens or closes the mic: worked out afresh each time, so nothing can leave it closed. */
+    private void applyMic() {
+        if (audioTrack != null) audioTrack.setEnabled(micOpen());
+    }
+
+    private boolean micOpen() {
+        return CallReader.micOpen(micAllowed, talkOnly(), holdMode, holding, muted);
+    }
+
+    /** Reading aloud is on and has a voice (or is starting one): this person is heard only while they hold the button. */
+    public boolean talkOnly() {
+        return reader.on() && voiceState <= CallVoice.READY;
+    }
+
+    /** The button on the call screen is there: they chose Hold to talk, or their words are read aloud. */
+    public boolean pushToTalk() {
+        return holdMode || talkOnly();
     }
 
     /** Build 8 (review B4): words not yet captioned are thrown away, including a phrase the recogniser is working on. */
@@ -1389,8 +1584,24 @@ public final class CallSession {
 
     void setCameraOff(boolean off) {
         cameraOff = off;
+        // mr131: turning the camera on while Gappa had paused it is this person's wish: it stays on for this call
+        if (!off && pictureOff) {
+            cameraWanted = true;
+            pictureOff = false;
+        }
+        applyCamera();
+    }
+
+    /** The camera and what the other phone is told, after the person or low service mode changed something. */
+    private void applyCamera() {
+        final boolean off = cameraOff();
+        if (off == cameraIsOff) {
+            changed();
+            return;
+        }
+        cameraIsOff = off;
         if (videoTrack != null) videoTrack.setEnabled(!off);
-        sendData(new JSONObjectBuilder().put("k", "cam").put("off", off).json);
+        sendData(new JSONObjectBuilder().put("k", "cam").put("off", off).put("weak", off && pictureOff).json);
         try {
             if (capturer != null) {
                 if (off) capturer.stopCapture();
@@ -1399,6 +1610,175 @@ public final class CallSession {
         } catch (Throwable ignored) {
         }
         changed();
+    }
+
+    // ------------------------------------------------------------------------------------------- low service mode (mr131)
+
+    private final CallNet net = new CallNet();
+    private org.webrtc.RtpSender videoSender;
+    /** The button in the call menu: no picture either way, on both phones. */
+    private boolean low;
+    /** Gappa paused the picture (weak signal or the button), not the person. cameraIsOff: what the camera does now. */
+    private boolean pictureOff, cameraIsOff, cameraWanted;
+    private boolean smallPicture, hadPicture;
+    private Integer fullBitrate, fullFramerate;
+    private Double fullScale;
+    private long inLost = -1, inGot;
+    // for one line in the log per minute
+    private int netN, rttMax = -1, kbpsMin = -1;
+    private long rttSum, netLoggedAt;
+    private double lossMax = -1, inLossMax = -1;
+
+    public boolean lowMode() {
+        return low;
+    }
+
+    /** What the screen says: CallNet.GOOD, WEAK or VERY_WEAK. */
+    public int signal() {
+        return state == State.LIVE ? net.level() : CallNet.GOOD;
+    }
+
+    /** My picture is off because of the signal or the button, not by my own choice. */
+    public boolean pictureOff() {
+        return pictureOff && !cameraOff;
+    }
+
+    /** Their phone paused their picture by itself: the signal at their end is too weak for it. */
+    public boolean theirSignalWeak() {
+        return theirSignalWeak;
+    }
+
+    void setLow(boolean on) {
+        if (low == on) return;
+        low = on;
+        if (on) cameraWanted = false;
+        new Diagnostics.Row("call").note("low service " + (on ? "on" : "off")).log();
+        sendData(new JSONObjectBuilder().put("k", "low").put("on", on).json);
+        applyNet();
+    }
+
+    private final Runnable measure = this::measureNow;
+
+    private void measureNow() {
+        final PeerConnection p = pc;
+        if (p == null || state != State.LIVE) return;
+        main.removeCallbacks(measure);
+        main.postDelayed(measure, CallNet.EVERY_MS);
+        if (reconnecting) return;
+        try {
+            p.getStats(report -> {
+                int rtt = -1, kbps = -1;
+                double loss = -1;
+                long lost = -1, got = 0;
+                try {
+                    java.util.Map<String, RTCStats> m = report.getStatsMap();
+                    RTCStats pair = null;
+                    for (RTCStats st : m.values()) {
+                        java.util.Map<String, Object> v = st.getMembers();
+                        if ("transport".equals(st.getType()) && v.get("selectedCandidatePairId") != null)
+                            pair = m.get(String.valueOf(v.get("selectedCandidatePairId")));
+                        else if ("remote-inbound-rtp".equals(st.getType()) && "audio".equals(v.get("kind")) && v.get("fractionLost") instanceof Number)
+                            loss = ((Number) v.get("fractionLost")).doubleValue();
+                        else if ("inbound-rtp".equals(st.getType()) && "audio".equals(v.get("kind"))
+                                && v.get("packetsLost") instanceof Number && v.get("packetsReceived") instanceof Number) {
+                            lost = ((Number) v.get("packetsLost")).longValue();
+                            got = ((Number) v.get("packetsReceived")).longValue();
+                        }
+                    }
+                    if (pair != null) {
+                        Object r = pair.getMembers().get("currentRoundTripTime"), b = pair.getMembers().get("availableOutgoingBitrate");
+                        if (r instanceof Number) rtt = (int) Math.round(((Number) r).doubleValue() * 1000);
+                        if (b instanceof Number) kbps = (int) (((Number) b).doubleValue() / 1000);
+                    }
+                } catch (Throwable ignored) {
+                }
+                final int fr = rtt, fk = kbps;
+                final double fl = loss;
+                final long lo = lost, go = got;
+                main.post(() -> measured(fr, fl, fk, lo, go));
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void measured(int rtt, double loss, int kbps, long lost, long got) {
+        if (state != State.LIVE || reconnecting) return;
+        int[] pretend = TestMic.net();   // Gappa Test only
+        if (pretend != null) {
+            rtt = pretend[0];
+            loss = pretend[1] < 0 ? -1 : pretend[1] / 100.0;
+            kbps = pretend[2];
+        }
+        long now = SystemClock.elapsedRealtime();
+        boolean picture = video && !cameraOff();
+        if (picture && !hadPicture) net.restart(now);   // the estimate shrank while there was no picture to send
+        hadPicture = picture;
+        int before = net.level(), level = net.add(now, rtt, loss, kbps, picture);
+        double in = -1;   // their sound that didn't arrive here since the last look: for the log only, their phone acts on it
+        if (lost >= 0) {
+            if (inLost >= 0 && got - inGot + lost - inLost > 0) in = Math.max(0, (lost - inLost) / (double) (got - inGot + lost - inLost));
+            inLost = lost;
+            inGot = got;
+        }
+        if (rtt >= 0) {
+            netN++;
+            rttSum += rtt;
+            rttMax = Math.max(rttMax, rtt);
+        }
+        if (picture && kbps >= 0) kbpsMin = kbpsMin < 0 ? kbps : Math.min(kbpsMin, kbps);
+        lossMax = Math.max(lossMax, loss);
+        inLossMax = Math.max(inLossMax, in);
+        if (level != before || netLoggedAt == 0 || now - netLoggedAt >= 60_000) logNet(now, level);
+        if (level != before) applyNet();
+    }
+
+    private void logNet(long now, int level) {
+        new Diagnostics.Row("call").note("net level " + level + "; rtt " + (netN == 0 ? "?" : rttSum / netN + " ms, most " + rttMax + " ms")
+                + "; lost out " + percent(lossMax) + ", in " + percent(inLossMax) + "; could send " + (kbpsMin < 0 ? "?" : kbpsMin + " kbps")).log();
+        netLoggedAt = now;
+        netN = 0;
+        rttSum = 0;
+        rttMax = kbpsMin = -1;
+        lossMax = inLossMax = -1;
+    }
+
+    private static String percent(double part) {
+        return part < 0 ? "?" : Math.round(part * 100) + " %";
+    }
+
+    /** Makes the picture fit the signal. With good signal and the button off, nothing here touches the call. */
+    private void applyNet() {
+        if (state != State.LIVE) return;
+        if (video) {
+            smallPicture(low || net.level() >= CallNet.WEAK);
+            pictureOff = !cameraWanted && (low || net.level() >= CallNet.VERY_WEAK);
+            applyCamera();
+        } else changed();
+    }
+
+    private void smallPicture(boolean small) {
+        if (small == smallPicture || videoSender == null || pc == null) return;
+        try {
+            org.webrtc.RtpParameters p = videoSender.getParameters();
+            if (p == null || p.encodings.isEmpty()) return;
+            org.webrtc.RtpParameters.Encoding e = p.encodings.get(0);
+            if (small) {
+                fullBitrate = e.maxBitrateBps;
+                fullFramerate = e.maxFramerate;
+                fullScale = e.scaleResolutionDownBy;
+                e.maxBitrateBps = 150_000;
+                e.maxFramerate = 12;
+                e.scaleResolutionDownBy = 2.0;
+            } else {
+                e.maxBitrateBps = fullBitrate;
+                e.maxFramerate = fullFramerate;
+                e.scaleResolutionDownBy = fullScale == null ? Double.valueOf(1.0) : fullScale;
+            }
+            if (videoSender.setParameters(p)) smallPicture = small;
+            else new Diagnostics.Row("call").note("picture size refused").log();
+        } catch (Throwable t) {
+            new Diagnostics.Row("call").note("picture size failed: " + t.getClass().getSimpleName()).log();
+        }
     }
 
     void switchCamera() {
@@ -1442,6 +1822,7 @@ public final class CallSession {
     void setMeMarathi(boolean m) {
         if (m == meMarathi) return;
         meMarathi = m;
+        doubts = doubtsInRow = 0;
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(app).edit().putString("chatSpeak:" + chat, m ? "mr" : "en").apply();
         dropSpeech(null);
         // mr122 (Fire tablet 2, 2.8 GB, 12-21 15:08 UTC: switching to Marathi loaded the 600M Marathi model while English was
@@ -1494,6 +1875,8 @@ public final class CallSession {
         main.removeCallbacks(ringInTimeout);
         main.removeCallbacks(lostTimeout);
         main.removeCallbacks(connectTimeout);
+        main.removeCallbacks(measure);
+        main.removeCallbacks(iceRestart);
         speechEpoch++;
         changed();
         final CallSignal s = signal;
@@ -1547,6 +1930,14 @@ public final class CallSession {
             phrases.clear();
             lines.clear();   // nothing from the call is kept
         });
+        step("read aloud", () -> {
+            main.removeCallbacks(readerLoop);
+            main.removeCallbacks(voiceAgain);
+            if (readCount > 0) new Diagnostics.Row("call").note("read aloud " + (readCount - reader.again()) + ", read again " + reader.again() + ", left out " + reader.dropped()).log();
+            reader.setOn(false);
+            if (voice != null) voice.close();
+            voice = null;
+        });
         step("audio", () -> {
             remoteAudio = null;
         });
@@ -1577,6 +1968,7 @@ public final class CallSession {
         step("peer", () -> {
             PeerConnection p = pc;
             pc = null;
+            videoSender = null;   // disposed with the connection
             if (p != null) {
                 p.close();
                 p.dispose();
@@ -1663,6 +2055,7 @@ public final class CallSession {
     /** Their line now shows its translation: after the reading time, tell their phone. */
     private void shown(Line l) {
         String text = shownText(l);
+        if (!l.mine) reader.ready(l.id, text, SystemClock.elapsedRealtime());   // mr131: read aloud, when that's on
         main.postDelayed(() -> {
             if (state == State.LIVE && lines.contains(l)) sendData(new JSONObjectBuilder().put("k", "read").put("id", l.id).json);
         }, readMs(text));
@@ -1709,9 +2102,13 @@ public final class CallSession {
     }
 
     private void buzz() {
+        buzz(60);
+    }
+
+    private void buzz(int ms) {
         try {
             android.os.Vibrator v = (android.os.Vibrator) app.getSystemService(Context.VIBRATOR_SERVICE);
-            if (v != null && Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(60, 120));
+            if (v != null && Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(ms, 120));
         } catch (Throwable ignored) {
         }
     }
@@ -1777,6 +2174,165 @@ public final class CallSession {
         prefs().edit().putBoolean("callWaitLonger", on).apply();
         if (cutter != null) cutter.setExtraPause(on ? CallCutter.LONGER_MS : 0);
         new Diagnostics.Row("call").note("wait longer " + (on ? "on" : "off")).log();
+        changed();
+    }
+
+    // ------------------------------------------------------------------------------------------- reading aloud (mr131)
+
+    /**
+     * owner 12-26: read aloud goes with hold-to-talk; a switch in the Accessibility
+     * menu, off by default, for this phone only. Their translated words are read once they stop talking. While it's on, this
+     * person is heard only while they hold the big button. CallReader has the rules.
+     */
+    public static final String PREF_READ = "callReadAloud";
+    private final CallReader reader = new CallReader();
+    private CallVoice voice;
+    private volatile int voiceState = -1;   // CallVoice.READY and so on; -1 = not started, or starting
+    private boolean sampleDue;
+
+    public static boolean readAloudOn(Context c) {
+        return androidx.preference.PreferenceManager.getDefaultSharedPreferences(c).getBoolean(PREF_READ, false);
+    }
+
+    public boolean readAloudOn() {
+        return readAloudOn(app);
+    }
+
+    void setReadAloud(boolean on) {
+        prefs().edit().putBoolean(PREF_READ, on).apply();
+        new Diagnostics.Row("call").note("read aloud " + (on ? "on" : "off")).log();
+        holding = false;
+        sampleDue = on;   // one sentence at once, so they know it works and how it sounds
+        startReader();
+        changed();
+    }
+
+    /** The call went live, the switch was tapped, or the person comes back from installing a voice. */
+    void startReader() {
+        main.removeCallbacks(readerLoop);
+        boolean on = readAloudOn() && state == State.LIVE && partner == null;
+        reader.setOn(on);
+        if (!on || voiceState > CallVoice.READY) {
+            if (voice != null) voice.close();
+            voice = null;
+            voiceState = -1;
+        }
+        applyMic();
+        if (!on) {
+            if (captionsNote.equals(voiceNote)) captionsNote = "";
+            return;
+        }
+        if (voice == null) voice = new CallVoice(app, MyLanguage.isMarathi(app), r -> {
+            if (state != State.LIVE || !readAloudOn()) return;
+            if (r == CallVoice.NO_ENGINE && voiceWorked && voiceRestarts++ < 5) {   // it was here a moment ago: no memory to start it yet
+                main.removeCallbacks(voiceAgain);
+                main.postDelayed(voiceAgain, 3000);
+                return;
+            }
+            voiceState = r;
+            if (r == CallVoice.READY) {
+                voiceWorked = true;
+                voiceRestarts = 0;
+                if (captionsNote.equals(voiceNote)) captionsNote = "";
+            } else captionsNote = voiceNote = noVoice(app);   // and the mic works as before
+            applyMic();
+            changed();
+        }, new CallVoice.Lines() {
+            public void started(int n) {
+                reader.started(n, SystemClock.elapsedRealtime());
+            }
+
+            public void done(int n) {
+                reader.done(n);
+                changed();
+            }
+
+            public void failed(int n) {
+                if (n == reader.id() && reader.reading()) voiceFailed("the voice app reported a failure");
+            }
+
+            public void gone() {
+                if (state != State.LIVE || !reader.on()) return;
+                if (reader.reading()) voiceFailed("Android stopped the voice app");
+                else {
+                    new Diagnostics.Row("call").note("read aloud: Android stopped the voice app between lines").log();
+                    voiceAgain.run();
+                }
+            }
+        });
+        main.post(readerLoop);
+    }
+
+    /** mr135: the voice app was there in this call; times it couldn't be started since. */
+    private boolean voiceWorked;
+    private int voiceRestarts;
+    private final Runnable voiceAgain = () -> {
+        voiceState = CallVoice.NO_ENGINE;   // startReader() then closes the old connection and makes a new one
+        startReader();
+    };
+
+    /** The line goes back to the front, and the voice app is started again (Android stops it when memory is short). */
+    private void voiceFailed(String why) {
+        boolean again = reader.failed(reader.id());
+        if (!again) readCount--;
+        new Diagnostics.Row("call").note("read aloud: " + why + (again ? ", reading that line again" : ", line given up")).log();
+        if (voice != null) voice.silence();
+        voiceAgain.run();
+        changed();
+    }
+
+    private String voiceNote = "";
+
+    static String noVoice(Context c) {
+        return MyLanguage.isMarathi(c) ? MyLanguage.pick(c, "", "वाचून दाखवण्यासाठी या फोनवर मराठी आवाज नाही. ⋯ › सुलभता › आवाज मिळवा")
+                : MyLanguage.pick(c, "No English voice on this phone for reading aloud. ⋯ › Accessibility › Get the voice", "");
+    }
+
+    /** Five times a second while it's on: starts the next line, and gives up on one whose end was never reported. */
+    private final Runnable readerLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (state != State.LIVE || !reader.on()) return;
+            main.postDelayed(this, 200);
+            long now = SystemClock.elapsedRealtime();
+            if (reader.overdue(now)) {
+                voiceFailed("no end reported");
+                return;   // startReader() posted this loop again
+            }
+            if (voiceState == CallVoice.READY && !reconnecting) {
+                if (sampleDue) {
+                    sampleDue = false;
+                    reader.add(pick("Their words will be read to you like this.", "त्यांचे शब्द असे वाचून दाखवले जातील."), now);
+                }
+                String text = reader.next(now, theyTalk, holding);
+                if (text != null) {
+                    readCount++;
+                    if (voice == null || !voice.speak(text, reader.id())) {   // the voice app was stopped or updated
+                        voiceFailed("the voice app was gone");
+                        return;
+                    }
+                    changed();
+                }
+            }
+        }
+    };
+    private int readCount;
+
+    /** The phone is reading their words now. */
+    public boolean readingNow() {
+        return reader.reading();
+    }
+
+    /** Back from the page where voices are installed. */
+    void recheckVoice() {
+        if (voiceState > CallVoice.READY) startReader();
+    }
+
+    /** "I want to talk", or "enough": silence at once. */
+    void stopReading() {
+        if (!reader.reading()) return;
+        reader.stop();
+        if (voice != null) voice.silence();
         changed();
     }
 
@@ -1945,11 +2501,12 @@ public final class CallSession {
     }
 
     public boolean muted() {
-        return muted;
+        return muted && !(talkOnly() && micAllowed);   // the button decides then; the mute is back when reading is off
     }
 
+    /** My camera is off: by my own choice, or paused by low service mode (pictureOff). */
     public boolean cameraOff() {
-        return cameraOff;
+        return cameraOff || pictureOff;
     }
 
     public boolean speaker() {
@@ -1985,7 +2542,12 @@ public final class CallSession {
     }
 
     public String note() {
-        return captionsNote;
+        if (!captionsNote.isEmpty()) return captionsNote;
+        if (state == State.LIVE && tooSmall) return pick("This device has too little memory to write down what you say. You still see what they say.",
+                "या फोनमध्ये मेमरी कमी आहे, त्यामुळे तुमचे बोलणे लिहिले जात नाही. त्यांचे बोलणे तुम्हाला दिसेल.");
+        if (state == State.LIVE && theyTooSmall) return pick("Their device can't write down what they say. They still see what you say.",
+                "त्यांच्या फोनवर त्यांचे बोलणे लिहिले जात नाही. तुमचे बोलणे त्यांना दिसेल.");
+        return speakHint();
     }
 
     public long liveSince() {

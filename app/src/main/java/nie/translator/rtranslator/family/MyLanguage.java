@@ -46,6 +46,13 @@ public final class MyLanguage {
                 .putBoolean(PREF_CHOSEN, true).apply();
     }
 
+    /** mr126: written to storage before this returns (the app is about to restart). */
+    public static void setNow(Context context, String lang) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putString(PREF, MARATHI.equals(lang) ? MARATHI : ENGLISH)
+                .putBoolean(PREF_CHOSEN, true).commit();
+    }
+
     public static boolean chosen(Context context) {
         return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_CHOSEN, false);
     }

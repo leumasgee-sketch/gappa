@@ -176,12 +176,57 @@ public class CallLogicTest {
         assertEquals("Have you eaten?", mr[1]);
     }
 
+    private static CallSession.Line line(String id, boolean mine, boolean marathi, String said, String translated, long at) {
+        CallSession.Line l = new CallSession.Line(id, mine, marathi);
+        l.said = said;
+        l.translated = translated;
+        l.saidAt = at;
+        return l;
+    }
+
     @Test
-    public void beforeTheTranslationArrivesTheWordsShow() {
-        CallSession.Line l = new CallSession.Line("c1", false, true);
-        l.said = "जेवण झालं का?";
-        assertEquals("जेवण झालं का?", CallActivity.readerFirst(l, false)[0]);
-        assertEquals("", CallActivity.readerFirst(l, false)[1]);
+    public void theOtherLanguageNeverShowsWhileTranslating() {
+        java.util.List<CallSession.Line> ls = new java.util.ArrayList<>();
+        ls.add(line("c1", false, true, "जेवण झालं का?", "", 1000));
+        assertEquals("", CallActivity.readerFirst(CallActivity.toShow(ls, false, 2000, false), false)[0]);   // first line: dots
+        ls.get(0).translated = "Have you eaten?";
+        ls.add(line("c2", false, true, "मी येतो", "", 5000));
+        ls.add(line("c3", true, false, "ok", "", 5500));
+        assertEquals("c1", CallActivity.toShow(ls, false, 6000, false).id);   // the last translated line stays up
+        ls.get(1).translated = "I'm coming";
+        assertEquals("c2", CallActivity.toShow(ls, false, 7000, false).id);
+    }
+
+    @Test
+    public void aLineNobodyTranslatesIsGivenUp() {
+        java.util.List<CallSession.Line> ls = new java.util.ArrayList<>();
+        ls.add(line("c1", false, true, "हो", "Yes", 1000));
+        ls.add(line("c2", false, true, "मी येतो", "", 5000));
+        assertEquals("c1", CallActivity.toShow(ls, false, 24_999, false).id);
+        CallSession.Line l = CallActivity.toShow(ls, false, 25_000, false);
+        assertEquals("c2", l.id);
+        assertTrue(CallActivity.gaveUp(l, 25_000, false));
+        assertEquals("", CallActivity.readerFirst(l, false)[0]);   // still not the original words
+        assertEquals("c1", CallActivity.toShow(ls, false, 25_000, true).id);   // Hard topic waits longer
+    }
+
+    @Test
+    public void saidInTheReadersLanguageShowsAtOnce() {
+        java.util.List<CallSession.Line> ls = new java.util.ArrayList<>();
+        ls.add(line("c1", false, false, "Hello there", "", 1000));
+        assertEquals("Hello there", CallActivity.readerFirst(CallActivity.toShow(ls, false, 1001, false), false)[0]);
+    }
+
+    @Test
+    public void theOtherRecogniserOnlyWinsWhenItIsSurer() {
+        assertTrue(CallPolicy.doubtful(-0.24));
+        assertTrue(CallPolicy.doubtful(Double.NEGATIVE_INFINITY));
+        assertFalse(CallPolicy.doubtful(-0.09));
+        assertTrue(CallPolicy.otherWins(-0.33, -0.02));
+        assertFalse(CallPolicy.otherWins(-0.22, -0.28));   // first one surer
+        assertFalse(CallPolicy.otherWins(-0.9, -0.5));   // noise: neither is sure
+        assertFalse(CallPolicy.otherWins(Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY));
+        assertTrue(CallPolicy.otherWins(Double.NEGATIVE_INFINITY, -0.05));
     }
 
     @Test

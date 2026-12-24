@@ -123,6 +123,7 @@ public abstract class VoiceTranslationService extends GeneralService {
         ttsListener = new UtteranceProgressListener() {
             @Override
             public void onStart(String s) {
+                onSpeechStarted(s);
             }
 
             @Override
@@ -286,6 +287,10 @@ public abstract class VoiceTranslationService extends GeneralService {
                 }
             }
         }
+    }
+
+    /** mr126: this utterance is being heard now. Called on the voice's own thread. */
+    protected void onSpeechStarted(String id) {
     }
 
     protected boolean shouldDeactivateMicDuringTTS() {

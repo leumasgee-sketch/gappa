@@ -57,7 +57,7 @@ Worker secrets (`wrangler secret put NAME`):
 | `FCM_SERVICE_ACCOUNT` | Instant chat notifications through Firebase Cloud Messaging (Play build). Without it, phones check every 15 minutes or keep their own connection |
 | `TURN_KEY_ID`, `TURN_KEY_TOKEN` | Cloudflare Realtime TURN credentials for calls |
 
-Variables (`[vars]` in `wrangler.toml`): `OPERATOR_NAME` and `OPERATOR_CONTACT` (shown in the privacy policy), `CALLS_ENABLED`, `TEST_DEVICES` and `TEST_VIEWERS` (comma lists of names whose phones are only visible to each other, for test phones).
+Variables (`[vars]` in `wrangler.toml`): `OPERATOR_NAME` and `OPERATOR_CONTACT` (shown in the privacy policy), `CALLS_ENABLED`, `TEST_DEVICES` and `TEST_VIEWERS` (comma lists of names whose phones are only visible to each other, for test phones), and `HELP_OWNERS` (comma list of first names whose phones are told at once when someone asks for setup help; empty = only the admin page).
 
 For Firebase push you also need your own Firebase project. Put its `google-services.json` in `app/` before building the `play` flavour. Don't commit it.
 

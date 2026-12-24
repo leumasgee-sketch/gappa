@@ -19,7 +19,9 @@ public class CaptionPromptTest {
         String toMr = ClaudeTranslator.captionSystem(false);
         assertTrue(toMr.contains("from English into Marathi"));
         assertTrue(toMr.contains("Devanagari"));
-        assertTrue("short prompt: " + toMr.length(), toMr.length() < 700);
+        assertTrue(toEn.contains("English words spelled in Marathi letters"));   // mr126
+        assertTrue(toMr.contains("Marathi words spelled in English letters"));
+        assertTrue("short prompt: " + toMr.length(), toMr.length() < 800);
     }
 
     @Test

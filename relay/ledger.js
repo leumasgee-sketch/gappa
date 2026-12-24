@@ -65,6 +65,7 @@ export class Ledger extends DurableObject {
       if (!last || String(last.t || "") < cutoff) gone.push(k);
     }
     for (let i = 0; i < gone.length; i += 128) await this.ctx.storage.delete(gone.slice(i, i + 128));
+    await this.helpAll();   // drops setup help requests a week after they ended
     if ((await this.ctx.storage.list({ prefix: "rl:", limit: 1 })).size) await this.ctx.storage.setAlarm(Date.now() + 3600 * 1000);
   }
 
@@ -153,6 +154,68 @@ export class Ledger extends DurableObject {
 
   async getNote(key) {
     return (await this.ctx.storage.get("n:" + key)) || null;
+  }
+
+  // ---------------------------------------------------------------------------------------------- setup help
+  // owner 12-26 (help.js): one session per person, "h:<member>". id null = the admin page.
+
+  async helpOpen(s) {
+    await this.ctx.storage.put("h:" + s.member, s);
+  }
+
+  async helpGet(member, id) {
+    const s = await this.ctx.storage.get("h:" + member);
+    return s && (id === null || s.id === id) ? s : null;
+  }
+
+  async _helpLive(member, id) {
+    const s = await this.helpGet(member, id);
+    return s && !s.ended && s.until > Date.now() ? s : null;
+  }
+
+  async helpEnd(member, id, why) {
+    const s = await this._helpLive(member, id);
+    if (!s) return false;
+    s.ended = why;
+    await this.ctx.storage.put("h:" + member, s);
+    return true;
+  }
+
+  /** A newer change of the same setting replaces one the phone hasn't fetched yet. */
+  async helpChange(member, add) {
+    const s = await this._helpLive(member, null);
+    if (!s) return null;
+    if (s.changes.length + add.length > 200) return { full: true };
+    for (const c of add) {
+      s.changes = s.changes.filter((x) => !(x.state === "waiting" && x.key === c.key && (c.key !== "ask" || x.value === c.value)));
+      s.last = (s.last || 0) + 1;
+      s.changes.push({ n: s.last, key: c.key, value: c.value, at: Date.now(), state: "waiting" });
+    }
+    await this.ctx.storage.put("h:" + member, s);
+    return { ok: true };
+  }
+
+  async helpReport(member, id, results, values, missing) {
+    const s = await this._helpLive(member, id);
+    if (!s) return false;
+    for (const r of results) {
+      const c = s.changes.find((x) => x.n === r.n);
+      if (c) c.state = r.state;
+    }
+    s.values = values;
+    s.missing = missing;
+    s.seen = Date.now();
+    await this.ctx.storage.put("h:" + member, s);
+    return true;
+  }
+
+  async helpAll() {
+    const out = [], old = [];
+    for (const [k, s] of await this.ctx.storage.list({ prefix: "h:" })) {
+      if (s.until < Date.now() - 7 * 86400 * 1000) old.push(k); else out.push(s);
+    }
+    if (old.length) await this.ctx.storage.delete(old);
+    return out;
   }
 
   // ---------------------------------------------------------------------------------------------- chat groups

@@ -165,6 +165,20 @@
             android:exported="false"
             android:label="${appLabel}"
             android:theme="@style/Theme.Gappa.Light" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" /><!-- mr86: own title row; the window title bar hid the tabs edge to edge -->
+        <!-- mr126: closes and reopens Gappa after a language change; in its own process so it outlives the old one -->
+        <activity
+            android:name="nie.translator.rtranslator.tools.RestartActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:process=":restart"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- mr131: setup help (asks for it, shows and undoes what was changed from the admin page) -->
+        <activity
+            android:name="nie.translator.rtranslator.chat.SetupHelpActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Gappa.Light" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
         <!-- mr100: Gappa Chat (family messaging through the relay) -->
         <activity
             android:name="nie.translator.rtranslator.chat.ChatsActivity"

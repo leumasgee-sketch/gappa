@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.webrtc.RendererCommon;
+import org.webrtc.RendererCommon.RendererEvents;
 import org.webrtc.SurfaceViewRenderer;
 
 import java.util.ArrayList;
@@ -32,7 +33,10 @@ import nie.translator.rtranslator.family.MyLanguage;
 import nie.translator.rtranslator.tools.Ui;
 
 /**
- * mr115: the call screen. Their video fills the screen (a big name for voice calls). Build 4 (owner 12-19): one caption strip at the bottom with only their newest line in the reader's language (at
+ * mr131 (owner 12-26): their whole picture on top (left when sideways), everything said under it (right), a bar between
+ * them to drag; see place(), CallWords and CallSplit. Before that:
+ * mr115: the call screen. Their video fills the screen (a big name for voice calls). Build 4 (owner 12-19: only what the reader can
+ * read): one caption strip at the bottom with only their newest line in the reader's language (at
  * most 3 lines, phrase captions, not word by word), small chips for cues, five equal button slots with hang-up centred;
  * on video the buttons hide after 4 s and come back on a tap. Speaking cues (owner 12-19):
  *   - "Maya is speaking …" while the other person talks, before their caption arrives;
@@ -54,16 +58,21 @@ public class CallActivity extends Activity {
     private CallSession s;
     private boolean begun;
 
-    private FrameLayout root;
+    private FrameLayout root, stage;
+    private LinearLayout panel;
+    private CallWords words;
+    private FrameLayout handle;
+    private View grip;
+    private CallSession wordsOf;
     private SurfaceViewRenderer remoteView, localView;
     private boolean renderersReady;
     private TextView nameView, statusView, bigInitial, theyTalkView, theirMain, mineView, nudgeView, turnView, noteView;
     private View talkFill;
     private LinearLayout top, talkTrack, controls, incomingBox, captionsBox, holdBox, talkModeRow;
-    private TextView openMicB, holdModeB;
+    private TextView openMicB, holdModeB, holdB;
     private ImageView muteB, camB, speakerB;
     // build 3: one-tap replies, their reply, overlap, earlier captions, coaching
-    private TextView reactionView, overlapView, carefulView, mutedBar, levelView;
+    private TextView reactionView, overlapView, carefulView, mutedBar, levelView, readingView;
     private long lastTouch = SystemClock.elapsedRealtime();
     private boolean coachingThisPhrase, phraseCounted;
 
@@ -196,7 +205,7 @@ public class CallActivity extends Activity {
         boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         boolean cam = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
         boolean partner = TestPartner.on(this);   // Gappa Test partner phone: no camera, no tip (nobody is looking at it)
-        s.begin(cam && !partner, mic);
+        s.begin(cam && (!partner || TestPartner.camera(this)), mic);
         if (!partner && !androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean(PREF_TIP, false)) tip();
         main.removeCallbacks(ticker);
         main.post(ticker);
@@ -211,24 +220,28 @@ public class CallActivity extends Activity {
                 .setTitle(t("Captions on Gappa calls", "गप्पा कॉलवरील मथळे"))
                 .setMessage(t("Say a sentence, then pause. After each pause your words appear on their screen in their language. "
                                 + "Their words appear here the same way.\n\nA thin bar fills while you talk. When it turns orange, pause so they can read.\n\n"
-                                + "\"Your words: ✓ shown\" means their screen has shown them for a few seconds. "
-                                + "Tap their words for earlier captions; long-press them to ask what they meant. On video calls the buttons hide after "
+                                + "\"✓ shown\" above your words means their screen has shown them for a few seconds. "
+                                + "Drag the words to read back. Drag the bar above them to give the words or the picture more room. "
+                                + "Long-press their words to ask what they meant. On video calls the buttons hide after "
                                 + "a few seconds: tap the screen to bring them back.\n\n"
                                 + "🧠 Hard topic (in ⋯): for medical, money, land or plans with numbers. Captions use the fuller Claude model "
                                 + "and are slower; both people should speak slowly. Tap it again when the hard part is over. Captions can still be wrong: "
                                 + "check names, numbers and \"not\" out loud.\n\n"
-                                + "Your words are written down on your phone; to translate them they go through Gappa's server to Claude, unless "
+                                + (CallMemory.tiny(this) ? "This device has too little memory to write down your words. Theirs are written down on their phone; to translate" : "Your words are written down on your phone; to translate")
+                                + " them they go through Gappa's server to Claude, unless "
                                 + "\"Translate offline only\" is on. Then they stay on the phones, unless you accept an offer to translate both sides. "
                                 + "Gappa doesn't save the call or its captions.",
                         "एक वाक्य बोला, मग थांबा. प्रत्येक थांब्यानंतर तुमचे शब्द त्यांच्या भाषेत त्यांच्या स्क्रीनवर दिसतात. "
                                 + "त्यांचे शब्द इथे तसेच दिसतात.\n\nतुम्ही बोलताना एक पातळ पट्टी भरते. ती केशरी झाली की थांबा, म्हणजे त्यांना वाचता येईल.\n\n"
-                                + "\"तुमचे शब्द: ✓ दाखवले\" म्हणजे त्यांच्या स्क्रीनवर ते काही सेकंद दिसले. "
-                                + "आधीचे मथळे पाहण्यासाठी त्यांच्या शब्दांवर टॅप करा; त्यांना काय म्हणायचे होते हे विचारण्यासाठी दाबून ठेवा. व्हिडिओ कॉलवर बटणे "
-                                + "काही सेकंदांनी लपतात: परत आणण्यासाठी स्क्रीनवर टॅप करा. हेडसेट असल्यास त्यांचे शब्द तुम्हाला मोठ्याने वाचून दाखवता येतात (⋯ मेनू).\n\n"
+                                + "तुमच्या शब्दांवर \"✓ दाखवले\" म्हणजे त्यांच्या स्क्रीनवर ते काही सेकंद दिसले. "
+                                + "मागचे वाचण्यासाठी शब्द वर-खाली सरकवा. शब्दांना किंवा चित्राला जास्त जागा देण्यासाठी मधली पट्टी सरकवा. "
+                                + "त्यांना काय म्हणायचे होते हे विचारण्यासाठी त्यांच्या शब्दांवर दाबून ठेवा. व्हिडिओ कॉलवर बटणे "
+                                + "काही सेकंदांनी लपतात: परत आणण्यासाठी स्क्रीनवर टॅप करा.\n\n"
                                 + "🧠 अवघड विषय (⋯ मध्ये): औषध, पैसे, जमीन किंवा आकड्यांच्या योजना यांसाठी. मथळे मोठे Claude मॉडेल वापरतात "
                                 + "आणि उशिरा येतात; दोघांनीही हळू बोलावे. अवघड भाग संपल्यावर पुन्हा टॅप करा. मथळे तरीही चुकू शकतात: "
                                 + "नावे, आकडे आणि \"नाही\" मोठ्याने तपासा.\n\n"
-                                + "तुमचे शब्द तुमच्या फोनवर लिहिले जातात; भाषांतरासाठी ते गप्पा सर्व्हरमार्फत Claude कडे जातात, "
+                                + (CallMemory.tiny(this) ? "या फोनमध्ये मेमरी कमी असल्यामुळे तुमचे शब्द लिहिले जात नाहीत. त्यांचे शब्द त्यांच्या फोनवर लिहिले जातात; भाषांतरासाठी" : "तुमचे शब्द तुमच्या फोनवर लिहिले जातात; भाषांतरासाठी")
+                                + " ते गप्पा सर्व्हरमार्फत Claude कडे जातात, "
                                 + "\"Translate offline only\" चालू असल्यास नाही. तेव्हा ते फोनवरच राहतात, जोपर्यंत तुम्ही दोन्ही बाजूंच्या भाषांतराची ऑफर स्वीकारत नाही. "
                                 + "गप्पा कॉल किंवा त्याचे मथळे जतन करत नाही."))
                 .setPositiveButton(t("OK", "ठीक आहे"), null)
@@ -251,21 +264,23 @@ public class CallActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF101615);
 
+        stage = new FrameLayout(this);   // their picture, my small one and the name; the words never lie on it
+        root.addView(stage, new FrameLayout.LayoutParams(-1, -1));
         remoteView = new SurfaceViewRenderer(this);
-        root.addView(remoteView, new FrameLayout.LayoutParams(-1, -1));
+        stage.addView(remoteView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         bigInitial = Ui.text(this, "", 72, Ui.WHITE, true);
         bigInitial.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams bi = new FrameLayout.LayoutParams(dp(140), dp(140), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         bi.topMargin = dp(150);
         bigInitial.setBackground(Ui.round(this, Ui.TEAL, 70));
-        root.addView(bigInitial, bi);
+        stage.addView(bigInitial, bi);
 
         localView = new SurfaceViewRenderer(this);
         localView.setZOrderMediaOverlay(true);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(96), dp(128), Gravity.TOP | Gravity.END);
         lp.topMargin = dp(84);
         lp.rightMargin = dp(12);
-        root.addView(localView, lp);
+        stage.addView(localView, lp);
 
         // top: who, and how the call is going (small; hides with the buttons on video calls)
         top = Ui.column(this);
@@ -278,17 +293,22 @@ public class CallActivity extends Activity {
         statusView.setShadowLayer(4, 0, 1, 0xFF000000);
         top.addView(nameView);
         top.addView(statusView);
-        root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        stage.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
         // bottom (owner 12-19 build 3 test): one short caption strip,
         // small chips, one row of buttons. No other-language line, no previous line, no "You:" block.
         LinearLayout bottom = Ui.column(this);
         bottom.setPadding(dp(12), dp(8), dp(12), dp(12));
+        panel = bottom;
+        words = new CallWords(this, this::poke, this::meaning);
+        words.setVisibility(View.GONE);
+        bottom.addView(words, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         captionsBox = Ui.column(this);
         // chips: "Maya is speaking" / "Translating", "Your turn", "Pause so they can read", "One at a time", their 👍
         LinearLayout chips = Ui.row(this);
         chips.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
+        chips.setMinimumHeight(dp(30));   // mr131: chips come and go without moving the words
         theyTalkView = chip(0xCC000000, Ui.WHITE);
         turnView = chip(Ui.TEAL, Ui.WHITE);
         turnView.setText(t("Your turn", "तुमची पाळी"));
@@ -308,10 +328,18 @@ public class CallActivity extends Activity {
         // build 8 (owner 12-19): the volume keys show their voice's level
         levelView = chip(0xCC000000, Ui.WHITE);
         levelView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        // mr131: the phone is reading their words; a tap stops it (so does the talk button)
+        readingView = chip(Ui.MARI, Ui.INK);
+        readingView.setText(t("🔊 Reading. Tap to stop", "🔊 वाचत आहे. थांबवण्यासाठी टॅप करा"));
+        readingView.setMinHeight(dp(44));
+        readingView.setGravity(Gravity.CENTER);
+        readingView.setOnClickListener(v -> {
+            if (s != null) s.stopReading();
+        });
         reactionView = chip(Ui.MARI, Ui.INK);
         reactionView.setTextSize(18);
         reactionView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        for (TextView c : new TextView[]{levelView, carefulView, reactionView, theyTalkView, overlapView, nudgeView, turnView}) {
+        for (TextView c : new TextView[]{readingView, levelView, carefulView, reactionView, theyTalkView, overlapView, nudgeView, turnView}) {
             LinearLayout.LayoutParams cp = Ui.wrap();
             cp.leftMargin = dp(3);
             cp.rightMargin = dp(3);
@@ -334,7 +362,7 @@ public class CallActivity extends Activity {
         captionsBox.addView(mutedBar, mp);
         captionsBox.addView(chips, Ui.wide());
 
-        // the caption strip: only their newest line, in the reader's language, at most 3 short lines on a dark band
+        // the small window's caption (the call screen itself has `words`): only their newest line, in the reader's language, at most 3 short lines on a dark band
         theirMain = Ui.text(this, "", 24, Ui.WHITE, true);
         theirMain.setGravity(Gravity.CENTER);
         theirMain.setMaxLines(3);
@@ -342,11 +370,6 @@ public class CallActivity extends Activity {
         theirMain.setBackground(Ui.round(this, 0xB3000000, 14));
         theirMain.setPadding(dp(14), dp(8), dp(14), dp(8));
         theirMain.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);   // TalkBack reads new captions
-        theirMain.setOnLongClickListener(v -> {   // "What did they mean?" (one Claude request, only when asked)
-            meaning(latestTheirs(0));
-            return true;
-        });
-        theirMain.setOnClickListener(v -> earlier());
         captionsBox.addView(theirMain, Ui.wide(this, 6));
         // my own line's status, one small line: Translating… / On their screen / ✓ Read
         mineView = Ui.text(this, "", 14, 0xFFDDE6E4, false);
@@ -366,21 +389,6 @@ public class CallActivity extends Activity {
         noteView.setGravity(Gravity.CENTER);
         noteView.setShadowLayer(4, 0, 1, 0xFF000000);
         captionsBox.addView(noteView, Ui.wide(this, 2));
-        // swipe up on the captions: earlier captions
-        final android.view.GestureDetector swipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
-            @Override
-            public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (a != null && vy < -800 && Math.abs(vy) > Math.abs(vx)) {
-                    earlier();
-                    return true;
-                }
-                return false;
-            }
-        });
-        theirMain.setOnTouchListener((v, e) -> {
-            swipe.onTouchEvent(e);
-            return false;   // taps and long-presses still reach the caption
-        });
         bottom.addView(captionsBox, Ui.wide());
 
         // mr122 (owner request: a prominent switch, open mic by default): the talk mode is on the call screen itself
@@ -399,18 +407,15 @@ public class CallActivity extends Activity {
 
         // hold-to-talk (optional)
         holdBox = Ui.column(this);
-        TextView holdB = Ui.pill(this, t("Hold to talk", "बोलण्यासाठी दाबून ठेवा"), Ui.TEAL, Ui.WHITE);
-        holdB.setMinHeight(dp(60));
+        holdB = Ui.pill(this, "", Ui.TEAL, Ui.WHITE);
         holdB.setOnTouchListener((v, e) -> {
             if (s == null) return false;
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 s.hold(true);
-                v.setBackground(Ui.round(this, Ui.MARI, 24));
-                ((TextView) v).setTextColor(Ui.INK);
+                paintHold();
             } else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
                 s.hold(false, e.getAction() == MotionEvent.ACTION_CANCEL);   // build 8 (B4): an interrupted press isn't sent
-                v.setBackground(Ui.round(this, Ui.TEAL, 24));
-                ((TextView) v).setTextColor(Ui.WHITE);
+                paintHold();
                 if (e.getAction() == MotionEvent.ACTION_UP) v.performClick();
             }
             return true;
@@ -466,6 +471,14 @@ public class CallActivity extends Activity {
         bottom.addView(controls, Ui.wide(this, 10));
 
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        buildHandle();
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) root.post(this::place);
+        });
+        // the buttons or the red "muted" strip came: the words keep room for at least two lines
+        panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (split && fixedParts() != placedFor) root.post(this::place);
+        });
         // video calls: buttons and name fade after a few seconds; a tap anywhere brings them back
         root.setOnClickListener(v -> poke());
         remoteView.setOnClickListener(v -> poke());
@@ -482,6 +495,7 @@ public class CallActivity extends Activity {
         theirMain.setTextSize(wide ? 32 : 24);
         theirMain.setBackground(Ui.round(this, wide ? 0xEB000000 : 0xB3000000, 14));
         theirMain.setPadding(dp(wide ? 20 : 14), dp(wide ? 12 : 8), dp(wide ? 20 : 14), dp(wide ? 12 : 8));
+        words.setSize(wordSize(this) + (wide ? 4 : 0));
         mineView.setTextSize(wide ? 19 : 14);
         mineView.setTextColor(wide ? Ui.WHITE : 0xFFDDE6E4);
         mineView.setShadowLayer(wide ? 6 : 4, 0, 1, 0xFF000000);
@@ -489,7 +503,7 @@ public class CallActivity extends Activity {
         statusView.setTextColor(wide ? Ui.WHITE : 0xFFDDE6E4);
         nameView.setTextSize(wide ? 26 : 22);
         noteView.setTextSize(wide ? 18 : Ui.SMALL);
-        for (TextView chip : new TextView[]{theyTalkView, turnView, nudgeView, overlapView, carefulView, levelView})
+        for (TextView chip : new TextView[]{theyTalkView, turnView, nudgeView, overlapView, carefulView, levelView, readingView})
             chip.setTextSize(wide ? 19 : 15);
         top.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{wide ? 0xCC000000 : 0x99000000, 0x00000000}));
@@ -498,7 +512,10 @@ public class CallActivity extends Activity {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
-        if (theirMain != null) applyOrientation(c);
+        if (theirMain != null) {
+            applyOrientation(c);
+            root.post(this::place);
+        }
     }
 
     /** One of the five equal button slots; the button sits centred in it. */
@@ -539,7 +556,8 @@ public class CallActivity extends Activity {
         if (s == null) return;
         CallSession.State st = s.state();
         boolean incomingWaiting = st == CallSession.State.RINGING_IN && !begun;
-        boolean hide = s.video() && st == CallSession.State.LIVE && !s.holdMode() && !Ui.talkBackOn(this)
+        boolean hide = s.video() && st == CallSession.State.LIVE && !s.pushToTalk() && !Ui.talkBackOn(this)
+                && !s.reconnecting()   // mr131: two minutes of a frozen picture need an explanation
                 && SystemClock.elapsedRealtime() - lastTouch > CHROME_MS;
         boolean show = !incomingWaiting && st != CallSession.State.ENDED && !hide && !inPip;
         if (inPip) {   // mr121: the small window shows only their video / their words
@@ -591,12 +609,28 @@ public class CallActivity extends Activity {
         new nie.translator.rtranslator.tools.Diagnostics.Row("call").note(pip ? "call in small window" : "call back to full screen").log();
         if (!pip) poke();
         refresh();
+        place();
     }
 
     @Override
     public void onUserInteraction() {
         super.onUserInteraction();
-        poke();
+        if (!inWords) poke();
+    }
+
+    /** mr131: reading back or dragging the bar doesn't bring the buttons up (they would push the words around); a tap does. */
+    private boolean inWords;
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) inWords = split && (hit(words, e) || hit(handle, e));
+        return super.dispatchTouchEvent(e);
+    }
+
+    private static boolean hit(View v, MotionEvent e) {
+        int[] at = new int[2];
+        v.getLocationInWindow(at);
+        return v.getVisibility() == View.VISIBLE && e.getX() >= at[0] && e.getX() < at[0] + v.getWidth() && e.getY() >= at[1] && e.getY() < at[1] + v.getHeight();
     }
 
     private void more(View anchor) {
@@ -606,8 +640,15 @@ public class CallActivity extends Activity {
             o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Speaker", "स्पीकर"), t("Off uses the earpiece", "बंद असल्यास इअरपीस"), s.speaker(), () -> s.setSpeaker(!s.speaker())));
             if (!s.cameraOff()) o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Switch camera", "कॅमेरा बदला"), null, null, () -> s.switchCamera()));
         }
+        // mr131 (owner 12-26): "the toggle for read aloud would be on that accessibility menu"; first, so it's easy to find
+        o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Accessibility", "सुलभता"), t("Bigger words, read their words aloud", "मोठी अक्षरे, त्यांचे शब्द वाचून दाखवा"),
+                null, this::accessibility));
         o.add(nie.translator.rtranslator.tools.Panel.Opt.choice(t("I'm speaking", "मी बोलतो"), null,
                 new String[]{t("English", "इंग्रजी"), t("Marathi", "मराठी")}, s.meMarathi() ? 1 : 0, w -> s.setMeMarathi(w == 1)));
+        // mr131 (owner 12-26): Gappa does this by itself on a weak line; the button is for when it doesn't, or to save data
+        if (s.state() == CallSession.State.LIVE && (s.video() || s.showTheirVideo() || s.lowMode()))
+            o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Low service mode", "कमी सिग्नल मोड"), t("No picture on both phones: voice and captions only",
+                    "दोन्ही फोनवर चित्र नाही: फक्त आवाज आणि मथळे"), s.lowMode(), () -> s.setLow(!s.lowMode())));
         // build 10 (owner request: quick replies dropped): the 👍 button is gone; what
         // was behind it that matters lives here. Hard topic (owner 12-19): each person's own Claude model.
         if (s.myCloud() || s.careful())
@@ -633,7 +674,6 @@ public class CallActivity extends Activity {
             o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Allow full-screen ring", "पूर्ण स्क्रीन रिंग चालू करा"),
                     t("Calls fill the lock screen (Android turns this off after updates)", "कॉल लॉक स्क्रीनवर पूर्ण दिसतो (अपडेटनंतर Android हे बंद करतो)"), null,
                     () -> CallRing.openFullScreenSetting(this)));
-        o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Earlier captions", "आधीचे मथळे"), null, null, this::earlier));
         o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("How captions work", "मथळे कसे काम करतात"), null, null, this::tip));
         // mr119 (owner 12-20): an easy problem report that goes to "Gappa Help"
         o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Report a problem", "समस्या कळवा"), t("Goes to Gappa Help", "गप्पा मदतकडे जाते"), null,
@@ -660,6 +700,64 @@ public class CallActivity extends Activity {
         return b;
     }
 
+    /**
+     * The hold-to-talk button. While their words are read aloud (mr131) it's for someone who may not read: a tall button
+     * with a big microphone, teal at rest, marigold with a thick white edge while they are heard (and a buzz at each end).
+     */
+    private void paintHold() {
+        if (s == null) return;
+        boolean big = s.talkOnly(), live = s.holding();
+        boolean wide = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        boolean arrived = s.sentPhase() == CallSent.ARRIVED;
+        int ink = live ? Ui.INK : arrived ? Ui.TEAL_DARK : Ui.WHITE;
+        holdB.setMinHeight(dp(!big ? 60 : wide ? 96 : 132));
+        int sent = s.sentPhase();   // mr138: what became of the last thing said with it
+        String label;
+        int icon = R.drawable.ic_g_mic_fill;
+        switch (sent) {
+            case CallSent.SENDING:
+                label = t("Sending…", "पाठवत आहे…");
+                icon = R.drawable.ic_g_send;
+                break;
+            case CallSent.ARRIVED:
+                label = (big ? "" : "✓ ") + t("Arrived", "पोहोचले");   // the tall button has the big check mark
+                icon = R.drawable.ic_g_check;
+                break;
+            case CallSent.NOTHING:
+                label = t("No words heard. Hold and try again", "शब्द ऐकू आले नाहीत. दाबून पुन्हा बोला");
+                break;
+            case CallSent.LATE:
+                label = t("Not confirmed. Hold and say it again", "पोहोचल्याची खात्री नाही. दाबून पुन्हा बोला");
+                break;
+            default:
+                label = live && big ? t("They hear you", "त्यांना ऐकू येत आहे") : t("Hold to talk", "बोलण्यासाठी दाबून ठेवा");
+        }
+        holdB.setText(label);
+        holdB.setTextSize(big ? 20 : Ui.BODY);
+        holdB.setTextColor(ink);
+        android.graphics.drawable.GradientDrawable bg = Ui.round(this, live ? Ui.MARI : arrived ? Ui.WHITE : Ui.TEAL, big ? 32 : 24);
+        if (big) bg.setStroke(dp(live ? 6 : 2), Ui.WHITE);
+        holdB.setBackground(bg);
+        android.graphics.drawable.Drawable mic = null;
+        if (big) {
+            mic = getDrawable(icon).mutate();
+            mic.setTint(ink);
+            mic.setBounds(0, 0, dp(wide ? 40 : 64), dp(wide ? 40 : 64));
+        }
+        holdB.setCompoundDrawables(null, mic, null, null);
+        holdB.setCompoundDrawablePadding(dp(6));
+    }
+
+    /** The screen went away with the button down (a call, the lock key): nobody is left on an open mic. */
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (s != null && s.holding()) {
+            s.hold(false, true);
+            paintHold();
+        }
+    }
+
     // ------------------------------------------------------------------------------------------- refresh
 
     private void refresh() {
@@ -672,20 +770,37 @@ public class CallActivity extends Activity {
         incomingBox.setVisibility(incomingWaiting ? View.VISIBLE : View.GONE);
         refreshChrome();
         captionsBox.setVisibility(st == CallSession.State.LIVE ? View.VISIBLE : View.GONE);
-        holdBox.setVisibility(st == CallSession.State.LIVE && s.holdMode() ? View.VISIBLE : View.GONE);
-        talkModeRow.setVisibility(st == CallSession.State.LIVE && !inPip ? View.VISIBLE : View.GONE);
+        holdBox.setVisibility(st == CallSession.State.LIVE && s.pushToTalk() && !inPip ? View.VISIBLE : View.GONE);
+        paintHold();
+        talkModeRow.setVisibility(st == CallSession.State.LIVE && !inPip && !s.talkOnly() ? View.VISIBLE : View.GONE);
         paintTalkMode(openMicB, !s.holdMode());
         paintTalkMode(holdModeB, s.holdMode());
 
         // video views (the EGL context exists once the call is set up)
         if (!renderersReady && s.eglContext() != null) {
-            remoteView.init(s.eglContext(), null);
+            remoteView.init(s.eglContext(), new RendererEvents() {
+                @Override
+                public void onFirstFrameRendered() {
+                }
+
+                @Override
+                public void onFrameResolutionChanged(int w, int h, int rotation) {   // their phone was turned, or the picture got smaller
+                    if (w <= 0 || h <= 0) return;
+                    final float a = rotation % 180 == 0 ? w / (float) h : h / (float) w;
+                    main.post(() -> {
+                        if (Math.abs(a - aspect) < 0.02f) return;
+                        aspect = a;
+                        place();
+                    });
+                }
+            });
             remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
             localView.init(s.eglContext(), null);
             localView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
             s.showRemote(remoteView);
             s.showLocal(localView);
             renderersReady = true;
+            fitted = null;
         }
         boolean video = s.video();
         localView.setMirror(s.frontCamera());
@@ -707,7 +822,7 @@ public class CallActivity extends Activity {
                 status = t("Connecting…", "जोडत आहे…");
                 break;
             case LIVE:
-                status = s.reconnecting() ? t("Reconnecting…", "पुन्हा जोडत आहे…") : Ui.clock(SystemClock.elapsedRealtime() - s.liveSince());
+                status = s.reconnecting() ? t("Reconnecting…", "पुन्हा जोडत आहे…") : liveStatus();
                 break;
             default:
                 status = s.endReason();
@@ -724,7 +839,7 @@ public class CallActivity extends Activity {
         muteB.setBackground(s.muted() ? Ui.round(this, Ui.RED, 24) : null);   // build 8: red, like the strip
         muteB.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.WHITE));
         mutedBar.setVisibility(s.muted() && st == CallSession.State.LIVE ? View.VISIBLE : View.GONE);
-        muteB.setVisibility(s.holdMode() ? View.GONE : View.VISIBLE);
+        muteB.setVisibility(s.pushToTalk() ? View.GONE : View.VISIBLE);
         camB.setVisibility(video ? View.VISIBLE : View.GONE);
         speakerB.setVisibility(video ? View.GONE : View.VISIBLE);   // video: speaker is in ⋯
         camB.setImageResource(s.cameraOff() ? R.drawable.ic_g_videocam_off : R.drawable.ic_g_videocam);
@@ -735,38 +850,63 @@ public class CallActivity extends Activity {
 
         showCaptions();
         refreshCues();
+        place();
+    }
+
+    private String liveStatus() {
+        return Ui.clock(SystemClock.elapsedRealtime() - s.liveSince()) + (s.signal() == CallNet.GOOD ? "" : " · " + t("Weak signal", "सिग्नल कमकुवत"));
     }
 
     private void showCaptions() {
-        CallSession.Line theirs = latestTheirs(0), mine = null;
+        CallSession.Line theirs = toShow(s.lines(), MyLanguage.isMarathi(this), SystemClock.elapsedRealtime(), s.careful());
         List<CallSession.Line> ls = s.lines();
-        for (int i = ls.size() - 1; i >= 0 && mine == null; i--) if (ls.get(i).mine) mine = ls.get(i);
-        if (theirs == null) {
+        if (theirs == null || !inPip) {
             theirMain.setText("");
             theirMain.setVisibility(View.GONE);
         } else {
             String shown = readerFirst(theirs, MyLanguage.isMarathi(this))[0];
-            theirMain.setText(shown.isEmpty() ? "…" : shown);
+            theirMain.setText(!shown.isEmpty() ? shown
+                    : gaveUp(theirs, SystemClock.elapsedRealtime(), s.careful()) ? t("Couldn't translate that. Ask them to say it again.", "भाषांतर झाले नाही. त्यांना पुन्हा सांगायला सांगा.") : "…");
             theirMain.setVisibility(View.VISIBLE);
         }
-        // my own line: only its status, so I know what their screen is doing (the words themselves are on theirs)
-        String status = "";
-        if (mine == null) status = t("Say a sentence, then pause", "एक वाक्य बोला, मग थांबा");
-        else if (mine.translated.isEmpty() && !mine.asSaid && !mine.read) status = t("Your words: translating…", "तुमचे शब्द: भाषांतर होत आहे…");
-        // build 8 (review B3): we only know their screen showed it for a while, not that they read or understood it
-        else if (!mine.read) status = t("Your words: sent", "तुमचे शब्द: पाठवले");
-        else if (SystemClock.elapsedRealtime() - mine.saidAt < 20_000) status = t("Your words: ✓ shown", "तुमचे शब्द: ✓ दाखवले");
-        mineView.setText(status);
-        mineView.setVisibility(inPip || status.isEmpty() ? View.GONE : View.VISIBLE);
+        mineView.setVisibility(View.GONE);   // mr131: it stands next to "You", above the words themselves
+        if (wordsOf != s) {
+            wordsOf = s;
+            words.clear();
+        }
+        words.show(ls, MyLanguage.isMarathi(this), SystemClock.elapsedRealtime(), s.careful(), s.peerName.isEmpty() ? t("They", "ते") : s.peerName, s.theyConfirm());
         noteView.setText(s.note());
         noteView.setVisibility(s.note().isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    /** {the line in the reader's language, the other language}. Pure, for tests. */
+    /** {the line in the reader's language ("" until it's translated), the other language}. Pure, for tests. */
     static String[] readerFirst(CallSession.Line l, boolean readerMarathi) {
-        boolean saidInReaderLang = l.marathi == readerMarathi;
-        if (saidInReaderLang || l.translated.isEmpty()) return new String[]{l.said, saidInReaderLang ? l.translated : ""};
-        return new String[]{l.translated, l.said};
+        return l.marathi == readerMarathi ? new String[]{l.said, l.translated} : new String[]{l.translated, l.said};
+    }
+
+    /** After this long without a translation nobody is going to send one (Hard topic waits longer). */
+    static final long GIVE_UP_MS = 20_000, GIVE_UP_CAREFUL_MS = 40_000;
+
+    static boolean gaveUp(CallSession.Line l, long now, boolean careful) {
+        return now - l.saidAt >= (careful ? GIVE_UP_CAREFUL_MS : GIVE_UP_MS);
+    }
+
+    /**
+     * mr126 (testing: the untranslated words briefly flashed on the reader's screen before the translation): their newest line that can be read in this person's language. While a newer one is still being
+     * translated the last one stays up; the original words never stand in for it. Pure, for tests.
+     */
+    static CallSession.Line toShow(List<CallSession.Line> ls, boolean readerMarathi, long now, boolean careful) {
+        CallSession.Line newest = null;
+        for (int i = ls.size() - 1; i >= 0; i--) {
+            CallSession.Line l = ls.get(i);
+            if (l.mine) continue;
+            if (!readerFirst(l, readerMarathi)[0].isEmpty()) return l;
+            if (newest == null) {
+                newest = l;
+                if (gaveUp(l, now, careful)) return l;   // the screen says it couldn't be translated
+            }
+        }
+        return newest;
     }
 
     private void refreshCues() {
@@ -778,6 +918,7 @@ public class CallActivity extends Activity {
                 && SystemClock.elapsedRealtime() - last.saidAt < 15_000;
         theyTalkView.setText(theyTalk ? who + t(" is speaking", " बोलत आहेत") + dots() : translating ? t("Translating", "भाषांतर करत आहे") + dots() : "");
         theyTalkView.setVisibility(theyTalk || translating ? View.VISIBLE : View.GONE);
+        readingView.setVisibility(s.readingNow() ? View.VISIBLE : View.GONE);
         overlapView.setVisibility(View.GONE);   // mr122 (owner request: no "one person at a time" banner)
         // build 8: the same chip says when captions are translated both sides by one person's Claude, or offline for them
         String note = "";
@@ -786,6 +927,10 @@ public class CallActivity extends Activity {
                 : t("🧠 Hard topic on: captions are slower · tap to turn off", "🧠 अवघड विषय चालू: मथळे उशिरा येतात · बंद करण्यासाठी टॅप करा");
         else if (s.sharing()) note = t("🤝 Your Claude translates both sides · tap to stop", "🤝 तुमचा Claude दोन्ही बाजू भाषांतरित करतो · थांबवण्यासाठी टॅप करा");
         else if (s.sharedByThem()) note = "🤝 " + who + t("'s Claude translates both sides · tap to stop", " यांचा Claude दोन्ही बाजू भाषांतरित करतो · थांबवण्यासाठी टॅप करा");
+        // mr131: why a picture went away, and that the talking goes on
+        else if (s.lowMode() && (s.cameraOff() || !s.video())) note = t("📶 Low service mode: voice and captions only (⋯ to turn off)", "📶 कमी सिग्नल मोड: फक्त आवाज आणि मथळे (बंद करण्यासाठी ⋯)");
+        else if (s.pictureOff()) note = t("📶 Weak signal: your picture is paused, voice and captions go on", "📶 सिग्नल कमकुवत: तुमचे चित्र थांबवले आहे, आवाज आणि मथळे चालू आहेत");
+        else if (s.theirSignalWeak()) note = "📶 " + who + t("'s signal is weak: their picture is paused", " यांचा सिग्नल कमकुवत आहे: त्यांचे चित्र थांबवले आहे");
         else if (s.theyUseOfflineOnly() && s.myCloud()) note = who + t("'s words: offline translation (⋯ to offer yours)", " यांचे शब्द: ऑफलाइन भाषांतर (तुमचा देण्यासाठी ⋯)");
         else if (s.theirAppOld()) note = who + t("'s Gappa needs updating: their words are translated offline", " यांचे गप्पा अपडेट करायला हवे: त्यांचे शब्द ऑफलाइन भाषांतरित होतात");
         carefulView.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);
@@ -822,12 +967,13 @@ public class CallActivity extends Activity {
                 : t("Pause so they can read", "थांबा, म्हणजे त्यांना वाचता येईल"));
         nudgeView.setVisibility(View.GONE);   // mr122: the "Pause now" coaching banner is gone too (busy screen)
         long since = SystemClock.elapsedRealtime() - s.theirLastLineAt();
-        long readFor = last == null ? 2000 : CallFlow.readMs(readerFirst(last, MyLanguage.isMarathi(this))[0]);
+        CallSession.Line onScreen = toShow(s.lines(), MyLanguage.isMarathi(this), SystemClock.elapsedRealtime(), s.careful());
+        long readFor = onScreen == null ? 2000 : CallFlow.readMs(readerFirst(onScreen, MyLanguage.isMarathi(this))[0]);
         // "Your turn": once they've stopped and you've had time to read their words
-        boolean turn = s.theirLastLineAt() > 0 && since > readFor && since < readFor + 5000 && !theyTalk && ms == 0;
+        boolean turn = s.theirLastLineAt() > 0 && since > readFor && since < readFor + 5000 && !theyTalk && !translating && ms == 0;
         turnView.setVisibility(turn ? View.VISIBLE : View.GONE);
         if (s.state() == CallSession.State.LIVE && !s.reconnecting())
-            statusView.setText(Ui.clock(SystemClock.elapsedRealtime() - s.liveSince()));
+            statusView.setText(liveStatus());   // mr131: this line, 5 times a second, used to wipe "Weak signal"
         showCaptions();   // "✓ read" arrives and fades on the clock
         refreshChrome();
     }
@@ -892,28 +1038,193 @@ public class CallActivity extends Activity {
         });
     }
 
-    /** Earlier captions of this call (memory only; gone when the call ends). */
-    private void earlier() {
-        if (s == null || s.lines().isEmpty()) return;
-        boolean readMarathi = MyLanguage.isMarathi(this);
-        String who = s.peerName.isEmpty() ? t("They", "ते") : s.peerName;
-        android.widget.ScrollView sv = new android.widget.ScrollView(this);
-        LinearLayout col = Ui.column(this);
-        col.setPadding(dp(20), dp(8), dp(20), dp(8));
-        for (CallSession.Line l : s.lines()) {
-            String[] two = l.mine ? new String[]{l.said, l.translated} : readerFirst(l, readMarathi);
-            TextView a = Ui.text(this, (l.mine ? t("You", "तुम्ही") : who) + ": " + two[0], 19, Ui.INK, !l.mine);
-            col.addView(a, Ui.wide(this, 10));
-            if (!two[1].isEmpty()) col.addView(Ui.text(this, two[1], 15, Ui.MUTED, false), Ui.wide(this, 2));
-            if (!l.mine) a.setOnLongClickListener(v -> {
-                meaning(l);
-                return true;
-            });
+    // ------------------------------------------------------------------------------------------- picture and words (mr131)
+
+    private static final String PREF_SPLIT = "callSplit";
+    public static final String PREF_WORDS = "callWords";
+    /** Transcript letters, on top of the phone's and Gappa's text size. */
+    public static final String[] WORD_SIZES = {"large", "larger", "largest"};
+    private boolean split;
+    private float aspect = 0.75f;   // their picture, width / height, once a frame has come
+    private int placedFor = -1;
+    private Boolean fitted;
+
+    static float wordSize(Context c) {
+        String v = androidx.preference.PreferenceManager.getDefaultSharedPreferences(c).getString(PREF_WORDS, WORD_SIZES[0]);
+        return WORD_SIZES[2].equals(v) ? 36 : WORD_SIZES[1].equals(v) ? 30 : 24;
+    }
+
+    private boolean sideways() {
+        return root.getWidth() > root.getHeight();
+    }
+
+    /** Remembered per person called, else the last place it was dragged to. */
+    private float chosen() {
+        android.content.SharedPreferences p = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this);
+        String k = PREF_SPLIT + (sideways() ? "Side" : "Up");
+        return p.getFloat(k + ":" + s.chat, p.getFloat(k, -1f));
+    }
+
+    /** A strip across the whole border, 48 dp to the finger, with a thick light bar in the middle to see. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private void buildHandle() {
+        handle = new FrameLayout(this);
+        grip = new View(this);
+        grip.setBackground(Ui.round(this, Ui.WHITE, 5, 0xFF000000));
+        handle.addView(grip, new FrameLayout.LayoutParams(dp(96), dp(10), Gravity.CENTER));
+        handle.setContentDescription(t("Drag to make the picture or the words bigger", "चित्र किंवा शब्द मोठे करण्यासाठी सरकवा"));
+        handle.setVisibility(View.GONE);
+        handle.setOnTouchListener(new View.OnTouchListener() {
+            private float grab;
+            private boolean moved;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                if (s == null || !split) return false;
+                boolean side = sideways();
+                float at = side ? e.getRawX() : e.getRawY();
+                int all = side ? root.getWidth() : root.getHeight();
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        grab = at - (side ? stage.getWidth() : stage.getHeight());
+                        moved = false;
+                        grip.setBackground(Ui.round(CallActivity.this, Ui.MARI, 5, 0xFF000000));
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!moved && Math.abs(at - grab - (side ? stage.getWidth() : stage.getHeight())) < dp(6)) return true;
+                        moved = true;
+                        dragged = Math.max(0f, Math.min(1f, (at - grab) / Math.max(1, all)));
+                        place();
+                        return true;
+                    default:
+                        grip.setBackground(Ui.round(CallActivity.this, Ui.WHITE, 5, 0xFF000000));
+                        if (moved && all > 0) {   // where it ended up, not where the finger went past the smallest size
+                            float f = (side ? stage.getLayoutParams().width : stage.getLayoutParams().height) / (float) all;
+                            String k = PREF_SPLIT + (side ? "Side" : "Up");
+                            androidx.preference.PreferenceManager.getDefaultSharedPreferences(CallActivity.this).edit().putFloat(k, f).putFloat(k + ":" + s.chat, f).apply();
+                            new nie.translator.rtranslator.tools.Diagnostics.Row("call").note("picture part " + Math.round(f * 100) + " %" + (side ? " sideways" : "")).log();
+                        } else poke();
+                        dragged = -1;
+                        return true;
+                }
+            }
+        });
+        root.addView(handle, new FrameLayout.LayoutParams(-1, dp(48)));
+    }
+
+    private float dragged = -1;
+
+    /** Everything under the words: buttons, chips, the red strip. */
+    private int fixedParts() {
+        return panel.getHeight() - words.getHeight();
+    }
+
+    /**
+     * Shares the screen. In a live call: their whole picture (never cropped, so bars can show beside it) and the words each
+     * have their own part. Before and after the call, and in the small window, the picture's part is the whole screen.
+     */
+    private void place() {
+        if (s == null || root == null || root.getWidth() == 0) return;
+        boolean live = s.state() == CallSession.State.LIVE && !inPip, side = sideways(), picture = s.video() || s.showTheirVideo();
+        int w = root.getWidth(), h = root.getHeight();
+        split = live;
+        words.setVisibility(live ? View.VISIBLE : View.GONE);
+        handle.setVisibility(live && picture ? View.VISIBLE : View.GONE);
+        panel.setBackgroundColor(live ? 0xFF000000 : 0);
+        FrameLayout.LayoutParams sp, pp;
+        int stageH = h;
+        if (!live) {
+            sp = new FrameLayout.LayoutParams(-1, -1);
+            pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        } else {
+            boolean measured = panel.getHeight() > 0 && words.getHeight() > 0;
+            placedFor = measured ? fixedParts() : placedFor;
+            int line = Math.round(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, wordSize(this) * 1.3f, getResources().getDisplayMetrics()));
+            int minWords = side ? Math.min(w * 2 / 3, dp(300)) : Math.min(h * 3 / 4, Math.max(placedFor, dp(150)) + 2 * line);
+            int at = picture ? CallSplit.picture(side, w, h, dragged >= 0 ? dragged : chosen(), aspect, dp(side ? 140 : 120), minWords)
+                    : side ? Math.min(w / 3, dp(240)) : Math.min(h / 4, dp(190));   // voice call: just the name
+            if (side) {
+                sp = new FrameLayout.LayoutParams(at, -1, Gravity.LEFT);
+                pp = new FrameLayout.LayoutParams(w - at, -1, Gravity.RIGHT);
+            } else {
+                sp = new FrameLayout.LayoutParams(-1, at, Gravity.TOP);
+                pp = new FrameLayout.LayoutParams(-1, h - at, Gravity.BOTTOM);
+                stageH = at;
+            }
+            FrameLayout.LayoutParams hp = side ? new FrameLayout.LayoutParams(dp(48), -1, Gravity.LEFT) : new FrameLayout.LayoutParams(-1, dp(48), Gravity.TOP);
+            if (side) hp.leftMargin = at - dp(24);
+            else hp.topMargin = at - dp(24);
+            set(handle, hp);
+            FrameLayout.LayoutParams gp = (FrameLayout.LayoutParams) grip.getLayoutParams();
+            int gw = dp(side ? 10 : 96), gh = dp(side ? 96 : 10);
+            if (gp.width != gw) grip.setLayoutParams(new FrameLayout.LayoutParams(gw, gh, Gravity.CENTER));
         }
-        sv.addView(col);
-        sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
-        new AlertDialog.Builder(this, nie.translator.rtranslator.R.style.GappaDialog).setTitle(t("Earlier in this call", "या कॉलमध्ये आधी")).setView(sv)
-                .setPositiveButton(t("Close", "बंद करा"), null).show();
+        set(stage, sp);
+        set(panel, pp);
+        int pl = dp(live && side && picture ? 22 : 12), pt = dp(live && !side && picture ? 14 : 8);   // clear of the bar
+        if (panel.getPaddingLeft() != pl || panel.getPaddingTop() != pt) panel.setPadding(pl, pt, dp(12), dp(12));
+        // my own small picture and the big letter shrink with a small part
+        int mh = live ? Math.max(dp(56), Math.min(dp(128), stageH * 3 / 10)) : dp(128);
+        FrameLayout.LayoutParams me = new FrameLayout.LayoutParams(mh * 3 / 4, mh, Gravity.TOP | Gravity.END);
+        me.topMargin = dp(live ? 12 : 84);
+        me.rightMargin = dp(12);
+        set(localView, me);
+        int big = live ? Math.max(dp(56), Math.min(dp(140), stageH / 2)) : dp(140);
+        FrameLayout.LayoutParams bi = new FrameLayout.LayoutParams(big, big, live ? Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM : Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        if (live) bi.bottomMargin = dp(20);
+        else bi.topMargin = dp(150);
+        if (set(bigInitial, bi)) bigInitial.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, big / 2f);
+        // the whole picture, scaled; only the small floating window still fills itself and crops
+        if (renderersReady && (fitted == null || fitted != !inPip)) {
+            fitted = !inPip;
+            remoteView.setScalingType(inPip ? RendererCommon.ScalingType.SCALE_ASPECT_FILL : RendererCommon.ScalingType.SCALE_ASPECT_FIT);
+            int size = inPip ? -1 : -2;   // the renderer only keeps the picture's own shape when its size is left open
+            remoteView.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        }
+    }
+
+    /** Only when something changed: this runs on every refresh. */
+    private static boolean set(View v, FrameLayout.LayoutParams p) {
+        FrameLayout.LayoutParams o = (FrameLayout.LayoutParams) v.getLayoutParams();
+        if (o != null && o.width == p.width && o.height == p.height && o.gravity == p.gravity && o.topMargin == p.topMargin && o.leftMargin == p.leftMargin
+                && o.rightMargin == p.rightMargin && o.bottomMargin == p.bottomMargin) return false;
+        v.setLayoutParams(p);
+        return true;
+    }
+
+    // ------------------------------------------------------------------------------------------- Accessibility (mr131)
+
+    /** ⋯ › Accessibility, in the call; the same choices are in Settings › Accessibility. */
+    private void accessibility() {
+        if (s == null) return;
+        android.content.SharedPreferences p = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this);
+        List<nie.translator.rtranslator.tools.Panel.Opt> o = new ArrayList<>();
+        int now = Math.max(0, java.util.Arrays.asList(WORD_SIZES).indexOf(p.getString(PREF_WORDS, WORD_SIZES[0])));
+        o.add(nie.translator.rtranslator.tools.Panel.Opt.choice(t("Words in calls", "कॉलमधील अक्षरे"), null,
+                new String[]{t("Large", "मोठी"), t("Larger", "आणखी मोठी"), t("Largest", "सर्वात मोठी")}, now, i -> {
+                    p.edit().putString(PREF_WORDS, WORD_SIZES[i]).apply();
+                    applyOrientation(getResources().getConfiguration());
+                }));
+        o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Read their words aloud", "त्यांचे शब्द वाचून दाखवा"),
+                t("After they stop talking. Hold the big microphone to talk; let go and they don't hear you.",
+                        "ते बोलायचे थांबल्यावर. बोलण्यासाठी मोठा माइक दाबून ठेवा; सोडल्यावर त्यांना ऐकू येत नाही."),
+                s.readAloudOn(), () -> s.setReadAloud(!s.readAloudOn())));
+        o.add(new nie.translator.rtranslator.tools.Panel.Opt(t("Get the voice", "आवाज मिळवा"), t("If nothing is read, or to pick another voice", "वाचले जात नसल्यास, किंवा दुसरा आवाज निवडण्यासाठी"),
+                null, () -> getVoice(this)));
+        nie.translator.rtranslator.tools.Panel.show(this, t("Accessibility", "सुलभता"), o, this::refresh);
+    }
+
+    /** Opens the page where the voice can be downloaded; says so when the phone has none. */
+    public static void getVoice(Activity a) {
+        android.widget.Toast.makeText(a, CallVoice.install(a)
+                ? MyLanguage.pick(a, "Pick your language there and download its voice.", "तिथे तुमची भाषा निवडा आणि तिचा आवाज डाउनलोड करा.")
+                : MyLanguage.pick(a, "This phone has no page for voices.", "या फोनवर आवाजांचे पान नाही."), android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (s != null) s.recheckVoice();
     }
 
     /** Build 8: the volume keys change their voice (the call's own volume); show where it is now. */

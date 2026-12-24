@@ -120,10 +120,44 @@ public final class NavBar {
         bar.setPadding(dp(a, 4), dp(a, 4), dp(a, 4), dp(a, 4));
         bar.setElevation(dp(a, 8));
         bar.setTag(TAG);
+        fill(a, bar, current);
+        if (!chats(a)) watch(a, bar, current);
+        return bar;
+    }
+
+    /**
+     * mr133 (test tablets, 12-26): right after setup the family list isn't here yet, and the Chats tab stayed away until
+     * Gappa was closed and opened again. The bar looks for it while it is on screen.
+     */
+    private static void watch(Activity a, LinearLayout bar, int current) {
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        final Runnable look = new Runnable() {
+            @Override
+            public void run() {
+                if (chats(a)) {
+                    bar.removeAllViews();
+                    fill(a, bar, current);
+                } else h.postDelayed(this, 2000);
+            }
+        };
+        bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                h.removeCallbacks(look);
+                h.postDelayed(look, 1000);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                h.removeCallbacks(look);
+            }
+        });
+    }
+
+    private static void fill(Activity a, LinearLayout bar, int current) {
         if (chats(a)) tab(a, bar, CHATS, current, nie.translator.rtranslator.R.drawable.ic_g_chats, MyLanguage.pick(a, "Chats", "गप्पा"));
         tab(a, bar, TRANSLATE, current, nie.translator.rtranslator.R.drawable.ic_g_translate, MyLanguage.pick(a, "Translate", "भाषांतर"));
         tab(a, bar, HISTORY, current, nie.translator.rtranslator.R.drawable.ic_g_history, MyLanguage.pick(a, "History", "इतिहास"));
-        return bar;
     }
 
     private static void tab(Activity a, LinearLayout bar, int which, int current, int icon, String name) {

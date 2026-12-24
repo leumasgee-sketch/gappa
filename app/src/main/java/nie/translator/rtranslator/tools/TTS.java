@@ -136,6 +136,11 @@ public class TTS {
         return TextToSpeech.ERROR;
     }
 
+    /** mr126 */
+    public boolean isSpeaking() {
+        return isActive() && tts.isSpeaking();
+    }
+
     public int stop() {
         if (isActive()) {
             return tts.stop();

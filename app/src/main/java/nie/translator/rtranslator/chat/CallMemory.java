@@ -18,6 +18,9 @@ public final class CallMemory {
     /** Phones reporting less than this much RAM: "3 GB" (reports ~2.8 GB) and "4 GB" (~3.6-4.0 GB; owner 12-20
      *  "Yes" to including them). "6 GB" phones report ~5.5 GB and keep everything. */
     static final long SMALL_BYTES = 5_200_000_000L;   // 5 GB phones (~4.6-4.9 GB) included too
+    /** mr134: phones with 2 GB or less (report under ~2.0 GB). Tablet 030H (1.8 GB) was killed 5 to 9 s into every call,
+     *  3 of 3 on 12-26, while the speech model loaded beside the call. */
+    static final long TINY_BYTES = 2_200_000_000L;
     private static volatile boolean held;
 
     private CallMemory() {
@@ -27,15 +30,28 @@ public final class CallMemory {
         return lowRamDevice || (totalMem > 0 && totalMem < SMALL_BYTES);
     }
 
+    /** No room for a speech model beside a call: this phone doesn't write down what its person says. */
+    static boolean tiny(long totalMem) {
+        return totalMem > 0 && totalMem < TINY_BYTES;
+    }
+
     public static boolean small(Context c) {
+        ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        return am != null && small(totalMem(c), am.isLowRamDevice());
+    }
+
+    static boolean tiny(Context c) {
+        return tiny(totalMem(c));
+    }
+
+    /** 0 = unknown. */
+    private static long totalMem(Context c) {
         try {
-            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am == null) return false;
             ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-            am.getMemoryInfo(mi);
-            return small(mi.totalMem, am.isLowRamDevice());
+            ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
+            return mi.totalMem;
         } catch (Throwable e) {
-            return false;
+            return 0;
         }
     }
 
@@ -62,7 +78,7 @@ public final class CallMemory {
         } catch (Throwable ignored) {
         }
         keep(app, meMarathi);
-        new Diagnostics.Row("call").note("low-memory call: offline translator freed, speech " + (meMarathi ? "mr" : "en") + " only").log();
+        new Diagnostics.Row("call").note("low-memory call: offline translator freed, speech " + (meMarathi ? "mr" : "en") + " only" + (tiny(app) ? ", too small for it: nothing written down here" : "")).log();
     }
 
     /** The speaker changed language mid-call: keep only the new one. */
@@ -70,7 +86,9 @@ public final class CallMemory {
         if (!held) return;
         try {
             nie.translator.rtranslator.voice_translation.neural_networks.voice.Recognizer r = ((Global) app).getSpeechRecognizer();
-            if (r != null) r.keepOnly(meMarathi ? Global.MARATHI : Global.ENGLISH);
+            if (r == null) return;
+            r.keepOnly(meMarathi ? Global.MARATHI : Global.ENGLISH);
+            if (tiny(app)) r.keepOnly(meMarathi ? Global.ENGLISH : Global.MARATHI);   // so neither stays
         } catch (Throwable ignored) {
         }
     }

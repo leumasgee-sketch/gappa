@@ -292,6 +292,16 @@ export async function iceServers(env, who) {
   }
 }
 
+/** The same small message over a person's open chat connections (phones that don't get Google's pushes). */
+export async function liveToMember(env, member, o) {
+  let n = 0;
+  for (const m of await members(env)) {
+    if (m.id === member) continue;
+    try { n += await roomOf(env, "dm-" + [m.id, member].sort().join("-")).liveTo(member, o); } catch (e) { /* next one */ }
+  }
+  return n;
+}
+
 /** Wake each recipient's phone. Data-only, high priority; holds no message text. Never throws. */
 export async function push(env, recipients, data) {
   const res = await pushOnce(env, recipients, data);
@@ -324,7 +334,9 @@ async function pushOnce(env, recipients, data) {
             data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
             // 12-18: FCM refuses a ttl over 4 weeks (400 INVALID_ARGUMENT)
             // mr115: a ring is worthless after a minute and must not collapse into (or be replaced by) a chat wake-up
-            android: data.t === "ping"
+            android: data.t === "help" || data.t === "helpask"
+              ? { priority: "HIGH", ttl: "86400s", collapse_key: data.t }
+              : data.t === "ping"
               ? { priority: "HIGH", ttl: "600s", collapse_key: "ping" }
               : data.t === "call"
               ? { priority: "HIGH", ttl: "60s", collapse_key: "call-" + data.chat }
@@ -1042,14 +1054,21 @@ export class ChatRoom extends DurableObject {
     return true;
   }
 
-  /** 12-20: one message to one member's open chat connections (not call sockets). Returns how many got it. */
+  /**
+   * 12-20: one message to one member's open chat connections (not call sockets). Returns how many got it.
+   * mr128 (testing: a call never rang on a tablet without push that had been idle over an hour): a connection
+   * past the hour was closed INSTEAD of rung, and a sleeping tablet didn't reconnect in time. Only rings and cancels come
+   * through here, and the same ring goes out as a push whatever the connection's age: so deliver it first, then close.
+   */
   async liveTo(member, o) {
     const s = JSON.stringify(o);
     const now = Date.now();
     let n = 0;
     for (const ws of this.ctx.getWebSockets(member)) {
-      if (!this._fresh(ws, ws.deserializeAttachment(), now)) continue;
+      const a = ws.deserializeAttachment();
+      if (!a || !a.live) { this._fresh(ws, a, now); continue; }
       try { ws.send(s); n++; } catch (e) { /* gone */ }
+      this._fresh(ws, a, now);
     }
     return n;
   }

@@ -158,20 +158,6 @@ public class LoadingActivity extends GeneralActivity {
         finish();
     }
 
-    private void notifyGoogleTTSErrorDialog() {
-        mainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                showGoogleTTSErrorDialog(new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        initializeApp(true);
-                    }
-                });
-            }
-        });
-    }
-
     public void notifyInternetLack() {
         mainHandler.post(new Runnable() {
             @Override
@@ -291,8 +277,9 @@ public class LoadingActivity extends GeneralActivity {
                     notifyMissingGoogleTTSDialog();
                     break;
                 case ErrorCodes.GOOGLE_TTS_ERROR:
-                    showingError = true;
-                    notifyGoogleTTSErrorDialog();
+                    // mr133 (tablet 030H, 12-26): a phone without a voice engine asked "continue without tts?" at every start.
+                    // It goes on by itself now; the sound button and reading aloud say so when they are tapped.
+                    mainHandler.post(() -> initializeApp(true));
                     break;
                 default:
                     onError(aReason, value);

@@ -356,6 +356,13 @@ public class Recognizer extends NeuralNetworkApi {
     public void preload(final String languageCode) {
         touch();   // mr57: a mic press keeps the models for another timeout
         if ("mr".equals(languageCode) ? marathiTried : englishTried) return;
+        if (nie.translator.rtranslator.chat.CallMemory.small(global)) {   // mr125: never both speech models at once
+            worker.execute(() -> {
+                closeOther(languageCode, "small phone, other language");
+                if ("mr".equals(languageCode)) ensureMarathi(); else ensureEnglish();
+            });
+            return;
+        }
         new Thread(() -> {
             if ("mr".equals(languageCode)) ensureMarathi(); else ensureEnglish();
         }, "speech-preload").start();
@@ -410,25 +417,32 @@ public class Recognizer extends NeuralNetworkApi {
 
     /** mr120 (low-memory call): closes the other language's speech model, on the worker. */
     public void keepOnly(final String languageCode) {
-        worker.execute(() -> {
-            synchronized (loadLock) {
-                boolean mr = "mr".equals(languageCode);
-                String closed = "";
-                if (mr && parakeet != null) {
-                    parakeet.close();
-                    parakeet = null;
-                    englishTried = false;
-                    closed = "Parakeet";
-                }
-                if (!mr && indicRecognizer != null) {
-                    indicRecognizer.close();
-                    indicRecognizer = null;
-                    marathiTried = false;
-                    closed = "IndicConformer";
-                }
-                if (!closed.isEmpty()) new nie.translator.rtranslator.tools.Diagnostics.Row("speech_unload").engine(closed).note("low-memory call").log();
+        worker.execute(() -> closeOther(languageCode, "low-memory call"));
+    }
+
+    /**
+     * Closes the other language's speech model. Only on the worker, so it never closes one that is recognising.
+     * mr125 (device test 12-23): switching Marathi/English on the Translate screen or in a message box loaded the second
+     * model beside the first and Android killed Gappa on both 3 GB Fires.
+     */
+    private void closeOther(String languageCode, String why) {
+        synchronized (loadLock) {
+            boolean mr = "mr".equals(languageCode);
+            String closed = "";
+            if (mr && parakeet != null) {
+                parakeet.close();
+                parakeet = null;
+                englishTried = false;
+                closed = "Parakeet";
             }
-        });
+            if (!mr && indicRecognizer != null) {
+                indicRecognizer.close();
+                indicRecognizer = null;
+                marathiTried = false;
+                closed = "IndicConformer";
+            }
+            if (!closed.isEmpty()) new nie.translator.rtranslator.tools.Diagnostics.Row("speech_unload").engine(closed).note(why).log();
+        }
     }
 
     /** mr57: runs on the recognition worker, so it never overlaps a recognition. */
@@ -596,6 +610,7 @@ public class Recognizer extends NeuralNetworkApi {
             IndicConformerRecognizer.Result result = indicRecognizer.transcribe(audio);
             lastEngine = lastEngine.isEmpty() ? "IndicConformer" : lastEngine + "+IndicConformer";
             PunctuationRestorer punct = punctuation;
+            nie.translator.rtranslator.tools.Unsure.heard(result.text, result.sure);   // mr123: words to underline
             if (punct != null && !result.text.isEmpty()) {
                 // mr17: add full stops and question marks before the text goes to the translator
                 long punctStart = SystemClock.elapsedRealtime();
@@ -603,7 +618,7 @@ public class Recognizer extends NeuralNetworkApi {
                 new nie.translator.rtranslator.tools.Diagnostics.Row("punctuation").engine("Cadence-Fast")
                         .workMs(SystemClock.elapsedRealtime() - punctStart).chars(punctuated.length())
                         .note(punct.lastQuestions + " question marks; " + punct.lastStops + " sentence ends").log();
-                result = new IndicConformerRecognizer.Result(punctuated, result.score);
+                result = new IndicConformerRecognizer.Result(punctuated, result.score, result.sure);
             }
             // mr6: no transcript text in logs (privacy)
             android.util.Log.i("result", "IndicConformer result: " + result.text.length() + " chars (score " + result.score + ")");
@@ -616,6 +631,7 @@ public class Recognizer extends NeuralNetworkApi {
 
     private void recognize(DataContainer data) {
         if (data != null) {   // mr30: models load on first use (worker thread)
+            if (data.languageCode2 == null && nie.translator.rtranslator.chat.CallMemory.small(global)) closeOther(data.languageCode, "small phone, other language");   // mr125
             if ("mr".equals(data.languageCode) || "mr".equals(data.languageCode2)) ensureMarathi();
             if (!"mr".equals(data.languageCode) || data.languageCode2 != null) ensureEnglish();
         }

@@ -14,8 +14,12 @@ final class TestPartner {
         return false;
     }
 
+    static boolean camera(Context c) {
+        return false;
+    }
+
     interface Voice {
-        void said(String text);
+        void said(String text, boolean marathi);
 
         void talking(boolean on);
     }

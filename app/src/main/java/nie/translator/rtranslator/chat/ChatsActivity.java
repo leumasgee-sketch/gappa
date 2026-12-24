@@ -13,7 +13,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
@@ -37,7 +36,7 @@ public class ChatsActivity extends Activity {
         @Override
         public void run() {
             Chat.requestSync(getApplicationContext());   // mr109: one at a time
-            main.postDelayed(this, Push.on(ChatsActivity.this) ? 60000 : 10000);   // mr101: push brings new ones
+            main.postDelayed(this, Chat.screenPoll(ChatsActivity.this, false));   // mr101: push brings new ones; mr123: so does the live link
         }
     };
 
@@ -93,9 +92,11 @@ public class ChatsActivity extends Activity {
             return;
         }
         Chat.addListener(changed);
+        Chat.lastActive = android.os.SystemClock.elapsedRealtime();
         main.post(poll);
         refresh();
         askChatTraining();
+        nie.translator.rtranslator.tools.PlayUpdate.resumed(this);   // mr131
     }
 
     /** mr114: one question for phones that agreed to training before chats were included. */
@@ -123,6 +124,7 @@ public class ChatsActivity extends Activity {
         super.onPause();
         Chat.removeListener(changed);
         main.removeCallbacks(poll);
+        nie.translator.rtranslator.tools.PlayUpdate.paused(this);
     }
 
     private void refresh() {
@@ -211,7 +213,7 @@ public class ChatsActivity extends Activity {
             pv.setMaxLines(2);
             pv.setEllipsize(android.text.TextUtils.TruncateAt.END);
             mid.addView(pv);
-            if (last != null) mid.addView(Ui.text(this, DateUtils.getRelativeTimeSpanString(last.time).toString(), Ui.SMALL, Ui.MUTED, false));
+            if (last != null) mid.addView(Ui.text(this, Ago.label(last.time, MyLanguage.isMarathi(this)), Ui.SMALL, Ui.MUTED, false));
             card.addView(mid, Ui.weight());
             card.setOnClickListener(v -> startActivity(new Intent(this, ChatActivity.class).putExtra(ChatActivity.EXTRA_CHAT, r.id)));
             final boolean hasMessages = last != null;

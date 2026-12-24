@@ -16,8 +16,11 @@ import android.os.Looper;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -48,8 +51,14 @@ public final class LiveLink {
     // list changes; 429 honours Retry-After. One reconnect timer for the whole phone.
     private static final Map<String, Integer> fails = new HashMap<>();
     private static final Map<String, Long> notBefore = new HashMap<>();
+    // mr123: chats whose link is up now, and when the others were last up (screens poll slowly while messages arrive here)
+    private static final java.util.Set<String> up = new java.util.HashSet<>();
+    private static final Map<String, Long> lastUp = new HashMap<>();
+    static final long GRACE_MS = 2 * 60_000;
     private static long timerAt;
     static final long FIRST_RETRY_MS = 15_000, MAX_RETRY_MS = 10 * 60_000, REFUSED_MS = 60 * 60_000;
+    /** mr128: the relay closes a link after an hour so its access is checked again: not a failure, reconnect at once. */
+    static final int RECHECK = 4001;
     private static OkHttpClient http;
 
     private static synchronized OkHttpClient http() {
@@ -108,6 +117,31 @@ public final class LiveLink {
             }
         }
         open.clear();
+        up.clear();
+        lastUp.clear();
+    }
+
+    /**
+     * mr123 (Cloudflare 12-22: a tablet without push, left on Chats, asked every 10 s and used most of the relay's daily
+     * limit): true when every chat's new messages reach this phone over its live link. A link lost under two minutes ago
+     * still counts: it reconnects, and the relay's "hello" then says what was missed.
+     */
+    static boolean carriesAll(Context c) {
+        List<String> ids = new ArrayList<>();
+        for (Chat.Room r : Chat.rooms(c.getApplicationContext())) ids.add(r.id);
+        synchronized (LiveLink.class) {
+            return on && covers(ids, up, lastUp, android.os.SystemClock.elapsedRealtime());
+        }
+    }
+
+    static boolean covers(Collection<String> chats, Collection<String> up, Map<String, Long> lastUp, long now) {
+        if (chats.isEmpty()) return false;
+        for (String id : chats) {
+            if (up.contains(id)) continue;
+            Long t = lastUp.get(id);
+            if (t == null || now - t >= GRACE_MS) return false;
+        }
+        return true;
     }
 
     private static synchronized void connectAll(Context app) {
@@ -122,7 +156,8 @@ public final class LiveLink {
                     schedule(app, nb);
                     continue;
                 }
-                if (!held && (r.group() || r.members.size() != 2)) continue;   // on screen: calls are one-to-one only
+                // on screen: calls are one-to-one only; mr123: a phone without push also gets its groups' messages here
+                if (!held && Push.on(app) && (r.group() || r.members.size() != 2)) continue;
                 connect(app, r.id);
             }
         } catch (Throwable e) {
@@ -146,6 +181,7 @@ public final class LiveLink {
                     if (open.get(chat) != ws) return;
                     fails.remove(chat);
                     notBefore.remove(chat);
+                    up.add(chat);
                 }
             }
 
@@ -166,6 +202,9 @@ public final class LiveLink {
                         if (d.get("chat") == null || d.get("chat").isEmpty()) d.put("chat", chat);
                         new Diagnostics.Row("call").note("ring over live link (" + d.get("act") + ")").log();
                         CallRing.push(app, d);
+                    } else if ("help".equals(t) || "helpask".equals(t)) {   // mr131: setup help
+                        final String who = o.optString("name");
+                        new Thread(() -> SetupHelp.wake(app, t, who), "setup-help").start();
                     } else if ("new".equals(t) || "hello".equals(t)) {
                         // mr118 (review M3): "hello" on every (re)connect carries the newest seq: catch up on anything
                         // sent while the link was down (a "new" in that gap was never delivered)
@@ -188,7 +227,7 @@ public final class LiveLink {
 
             @Override
             public void onClosed(WebSocket ws, int code, String reason) {
-                dropped(app, chat, ws, 0, null);
+                dropped(app, chat, ws, code == RECHECK ? RECHECK : 0, null);
             }
 
             @Override
@@ -206,6 +245,7 @@ public final class LiveLink {
         synchronized (LiveLink.class) {
             if (open.get(chat) != ws) return;   // an old link: its replacement (or closeAll) owns the chat now
             open.remove(chat);
+            if (up.remove(chat)) lastUp.put(chat, android.os.SystemClock.elapsedRealtime());
             if (!on) return;
             at = android.os.SystemClock.elapsedRealtime() + retryDelay(chat, http, retryAfter);
             notBefore.put(chat, at);
@@ -215,6 +255,7 @@ public final class LiveLink {
 
     /** How long to wait before this chat's next try; counts the failure. */
     private static long retryDelay(String chat, int http, String retryAfter) {
+        if (http == RECHECK) return 500;
         if (http == 401 || http == 403 || http == 404) {
             new Diagnostics.Row("call").note("live link refused (HTTP " + http + "): next try in 1 h or when the chat list changes").log();
             return REFUSED_MS;

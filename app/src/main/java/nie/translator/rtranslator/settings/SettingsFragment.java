@@ -112,6 +112,28 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         image.requestFocus();*/
     }
 
+    /** Both languages: the person may not read the one Gappa is in now. */
+    private void askLanguage(final String lang) {
+        if (nie.translator.rtranslator.chat.CallSession.onCall()) {
+            android.widget.Toast.makeText(activity, nie.translator.rtranslator.family.MyLanguage.pick(activity, "Finish the call first, then change the language.",
+                    "आधी कॉल संपवा, मग भाषा बदला."), android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        boolean mr = nie.translator.rtranslator.family.MyLanguage.MARATHI.equals(lang);
+        new androidx.appcompat.app.AlertDialog.Builder(activity)
+                .setTitle(mr ? "Gappa मराठीत करायचे?\nChange Gappa to Marathi?" : "Change Gappa to English?\nGappa इंग्रजीत करायचे?")
+                .setMessage("Gappa will close and open again.\n\nGappa बंद होऊन पुन्हा उघडेल.")
+                .setPositiveButton("OK · ठीक आहे", (d, w) -> {
+                    if (nie.translator.rtranslator.chat.CallSession.onCall()) return;   // a call came in meanwhile
+                    nie.translator.rtranslator.family.MyLanguage.setNow(activity, lang);
+                    nie.translator.rtranslator.chat.ChatActivity.keepDrafts(activity);
+                    new nie.translator.rtranslator.tools.Diagnostics.Row("language").note("changed to " + lang + ": restarting").logNow();
+                    nie.translator.rtranslator.tools.RestartActivity.restart(activity);
+                })
+                .setNegativeButton("Cancel · रद्द करा", null)
+                .show();
+    }
+
     @Override
     public void onActivityCreated(Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
@@ -119,12 +141,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         global = (Global) activity.getApplication();
         progressBar = activity.findViewById(R.id.progressBarSettings);
 
-        // family version: My language (Marathi / English) switches the screens at once
+        // family version: My language (Marathi / English). mr126: Gappa restarts, so every screen, notice and speech
+        // model follows (only the Settings screen used to be redrawn; the chat list under it kept the old language)
         androidx.preference.ListPreference myLanguage = findPreference(nie.translator.rtranslator.family.MyLanguage.PREF);
         if (myLanguage != null) myLanguage.setOnPreferenceChangeListener((pref, value) -> {
-            nie.translator.rtranslator.family.MyLanguage.set(activity, String.valueOf(value));
-            activity.getWindow().getDecorView().post(activity::recreate);
-            return true;
+            if (!String.valueOf(value).equals(nie.translator.rtranslator.family.MyLanguage.get(activity))) askLanguage(String.valueOf(value));
+            return false;   // saved by askLanguage, only once they said yes
         });
         // mr112: text size (on top of Android's font size) redraws the screen at once
         androidx.preference.ListPreference textSize = findPreference(nie.translator.rtranslator.tools.Ui.PREF_TEXT);
@@ -166,6 +188,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             offlineSw.getParent().addPreference(stay);
         }
         if (nie.translator.rtranslator.BuildConfig.CALLS && offlineSw != null && offlineSw.getParent() != null) callSettings(activity, offlineSw.getParent());
+        if (nie.translator.rtranslator.BuildConfig.CALLS && textSize != null && textSize.getParent() != null) accessibilitySettings(activity, textSize);
         // mr112: one plain switch instead of the route list. On = "offline", off = "auto" (Claude, offline as fallback)
         androidx.preference.SwitchPreference offlineOnly = findPreference("offlineOnly");
         if (offlineOnly != null) {
@@ -225,8 +248,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             // mr65: the Play build is updated by Google Play only. mr92: the row stays, showing just the version
             // (owner 12-14: there was no easy place to see it)
             appUpdate.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(activity, "Version", "आवृत्ती"));
-            appUpdate.setSummary(nie.translator.rtranslator.BuildConfig.VERSION_NAME);
-            appUpdate.setSelectable(false);
+            // mr131 (owner 12-26): a tap opens Gappa in Google Play, where "Update" shows when there is one
+            appUpdate.setSummary(nie.translator.rtranslator.BuildConfig.VERSION_NAME + ". "
+                    + nie.translator.rtranslator.family.MyLanguage.pick(activity, "Tap to check for an update in Google Play.", "Google Play मध्ये अपडेट तपासण्यासाठी दाबा."));
+            appUpdate.setOnPreferenceClickListener(p -> nie.translator.rtranslator.tools.PlayUpdate.openStore(activity));
             appUpdate = null;
         }
         if (appUpdate != null) {
@@ -352,6 +377,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return true;
             });
             getPreferenceScreen().addPreference(report);
+            // mr131 (owner 12-26): the app owner can change these settings for a day, if this person asks
+            androidx.preference.Preference help = new androidx.preference.Preference(activity);
+            help.setKey("setupHelp");
+            help.setOrder(-999);
+            help.setIconSpaceReserved(false);
+            help.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(activity, "Ask for setup help", "सेटअपसाठी मदत मागा"));
+            help.setOnPreferenceClickListener(p -> {
+                startActivity(new Intent(activity, nie.translator.rtranslator.chat.SetupHelpActivity.class));
+                return true;
+            });
+            getPreferenceScreen().addPreference(help);
         }
         androidx.preference.Preference sendLogs = findPreference("sendLogs");
         if (sendLogs != null) sendLogs.setOnPreferenceClickListener(p -> {
@@ -454,6 +490,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             "offlineOnly", "micSensibilitySetting", "checkBeforeTranslating", "tts", "callWaitLonger",
             nie.translator.rtranslator.chat.StayConnected.PREF_MODE, "modelDownload", "modelUpdateNow", "speakerIsWoman"};
 
+    private int helpSeen = -1;
+
     private void applyAdvanced(boolean show) {
         for (String k : ADVANCED) {
             Preference p = findPreference(k);
@@ -509,6 +547,14 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onResume() {
         super.onResume();
+        // mr131: settings changed from the admin page (or undone) since this list was drawn
+        int made = nie.translator.rtranslator.chat.SetupHelp.changesMade();
+        if (helpSeen >= 0 && helpSeen != made && getActivity() != null) getActivity().getWindow().getDecorView().post(getActivity()::recreate);
+        helpSeen = made;
+        androidx.preference.Preference help = findPreference("setupHelp");
+        if (help != null && getActivity() != null) help.setSummary(nie.translator.rtranslator.chat.SetupHelp.active(getActivity())
+                ? nie.translator.rtranslator.family.MyLanguage.pick(getActivity(), "On now. Tap to see what changed, or to stop.", "आता चालू आहे. काय बदलले ते पाहण्यासाठी किंवा थांबवण्यासाठी दाबा.")
+                : nie.translator.rtranslator.family.MyLanguage.pick(getActivity(), "Let someone set up Gappa for you, for 24 hours.", "24 तासांसाठी दुसऱ्या कुणाला गप्पा सेट करू द्या."));
         androidx.preference.Preference access = findPreference("notifyAccess");   // mr40: shows On/Off
         if (access != null && getActivity() != null) {
             access.setSummary(nie.translator.rtranslator.notify.WhatsAppNotificationService.hasAccess(getActivity())
@@ -673,21 +719,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
      * mr121 (call settings were only reachable during a call): the call
      * settings that belong to this phone also live in Settings, in their own "Calls" group right after Translation.
      * Same saved values as the call's ⋯ menu, so changing either changes both (a running call picks them up from the
-     * next call). mr122 (owner 12-20): reading their words aloud is gone from calls.
+     * next call). mr122 (owner 12-20): reading their words aloud was taken out of calls; mr131
+     * brings it back in the Accessibility group below.
      */
     private void callSettings(android.content.Context ctx, androidx.preference.PreferenceGroup after) {
-        androidx.preference.PreferenceScreen screen = getPreferenceScreen();
-        if (screen == null) return;
-        int at = after.getOrder();
-        for (int i = 0; i < screen.getPreferenceCount(); i++) {   // make room right after the Translation group
-            androidx.preference.Preference p = screen.getPreference(i);
-            if (p.getOrder() > at) p.setOrder(p.getOrder() + 1);
-        }
-        androidx.preference.PreferenceCategory calls = new androidx.preference.PreferenceCategory(ctx);
-        calls.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Calls", "कॉल"));
-        calls.setIconSpaceReserved(false);
-        calls.setOrder(at + 1);
-        screen.addPreference(calls);
+        androidx.preference.PreferenceCategory calls = groupAfter(ctx, after, nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Calls", "कॉल"));
+        if (calls == null) return;
 
         androidx.preference.SwitchPreference wait = new androidx.preference.SwitchPreference(ctx);
         wait.setKey("callWaitLonger");
@@ -709,5 +746,75 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             });
             calls.addPreference(ring);
         }
+    }
+
+    /** A new group on the Settings screen, right after another one. */
+    private androidx.preference.PreferenceCategory groupAfter(android.content.Context ctx, androidx.preference.PreferenceGroup after, String title) {
+        androidx.preference.PreferenceScreen screen = getPreferenceScreen();
+        if (screen == null) return null;
+        int at = after.getOrder();
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {   // make room
+            androidx.preference.Preference p = screen.getPreference(i);
+            if (p.getOrder() > at) p.setOrder(p.getOrder() + 1);
+        }
+        androidx.preference.PreferenceCategory g = new androidx.preference.PreferenceCategory(ctx);
+        g.setTitle(title);
+        g.setIconSpaceReserved(false);
+        g.setOrder(at + 1);
+        screen.addPreference(g);
+        return g;
+    }
+
+    /**
+     * mr131 (owner 12-26): the Accessibility group, right after My language: Text size (moved here) and what the call's
+     * ⋯ › Accessibility has. Same saved values; a running call picks them up from the next call.
+     */
+    private void accessibilitySettings(android.content.Context ctx, androidx.preference.Preference textSize) {
+        androidx.preference.PreferenceGroup language = textSize.getParent();
+        androidx.preference.PreferenceCategory g = groupAfter(ctx, language, nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Accessibility", "सुलभता"));
+        if (g == null) return;
+        language.removePreference(textSize);
+        textSize.setOrder(0);
+        g.addPreference(textSize);
+
+        androidx.preference.ListPreference words = new androidx.preference.ListPreference(ctx);
+        words.setKey(nie.translator.rtranslator.chat.CallActivity.PREF_WORDS);
+        words.setEntryValues(nie.translator.rtranslator.chat.CallActivity.WORD_SIZES);
+        words.setEntries(new String[]{nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Large", "मोठी"), nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Larger", "आणखी मोठी"), nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Largest", "सर्वात मोठी")});
+        words.setDefaultValue(nie.translator.rtranslator.chat.CallActivity.WORD_SIZES[0]);
+        words.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Calls: size of the words", "कॉल: अक्षरांचा आकार"));
+        words.setDialogTitle(words.getTitle());
+        words.setSummaryProvider(androidx.preference.ListPreference.SimpleSummaryProvider.getInstance());
+        words.setIconSpaceReserved(false);
+        words.setOrder(1);
+        g.addPreference(words);
+
+        androidx.preference.SwitchPreference read = new androidx.preference.SwitchPreference(ctx);
+        read.setKey(nie.translator.rtranslator.chat.CallSession.PREF_READ);
+        read.setDefaultValue(false);
+        read.setIconSpaceReserved(false);
+        read.setOrder(2);
+        read.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Calls: read their words aloud", "कॉल: त्यांचे शब्द वाचून दाखवा"));
+        read.setSummary(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "After they stop talking. Hold the big microphone to talk; let go and they don't hear you.",
+                "ते बोलायचे थांबल्यावर. बोलण्यासाठी मोठा माइक दाबून ठेवा; सोडल्यावर त्यांना ऐकू येत नाही."));
+        g.addPreference(read);
+
+        androidx.preference.Preference voice = new androidx.preference.Preference(ctx);
+        voice.setIconSpaceReserved(false);
+        voice.setOrder(3);
+        voice.setTitle(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "Get the voice", "आवाज मिळवा"));
+        voice.setSummary(nie.translator.rtranslator.family.MyLanguage.pick(ctx, "If nothing is read, or to pick another voice", "वाचले जात नसल्यास, किंवा दुसरा आवाज निवडण्यासाठी"));
+        voice.setOnPreferenceClickListener(p -> {
+            if (getActivity() != null) nie.translator.rtranslator.chat.CallActivity.getVoice(getActivity());
+            return true;
+        });
+        g.addPreference(voice);
+        read.setOnPreferenceChangeListener((p, on) -> {   // say so now, not in the middle of a call
+            if (Boolean.TRUE.equals(on)) nie.translator.rtranslator.chat.CallVoice.check(ctx, nie.translator.rtranslator.family.MyLanguage.isMarathi(ctx), r -> {
+                if (r != nie.translator.rtranslator.chat.CallVoice.READY && isAdded()) voice.setSummary(nie.translator.rtranslator.family.MyLanguage.pick(ctx,
+                        "This phone has no English voice yet. Tap here to download it.", "या फोनवर अजून मराठी आवाज नाही. डाउनलोड करण्यासाठी इथे टॅप करा."));
+            });
+            return true;
+        });
     }
 }

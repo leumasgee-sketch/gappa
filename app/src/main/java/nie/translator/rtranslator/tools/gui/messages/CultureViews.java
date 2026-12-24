@@ -45,7 +45,7 @@ public final class CultureViews {
     }
 
     /** Text with a smaller grey romanised line under it. */
-    static CharSequence withRoman(String text, String roman) {
+    static CharSequence withRoman(CharSequence text, String roman) {
         if (roman == null || roman.isEmpty() || text == null) return text;
         SpannableStringBuilder b = new SpannableStringBuilder(text);
         int start = b.length();
@@ -62,7 +62,7 @@ public final class CultureViews {
         // the original is always shown: the speaker checks what was heard
         if (original != null) {
             original.setVisibility(m.getTextToTranslate() == null || m.getTextToTranslate().isEmpty() ? View.GONE : View.VISIBLE);
-            original.setText(withRoman(m.getTextToTranslate(), a.romanSource));
+            original.setText(withRoman(nie.translator.rtranslator.tools.Unsure.mark(m.getTextToTranslate()), a.romanSource));   // mr123: words the phone wasn't sure of
             original.setTextIsSelectable(false);
             original.setTextColor(Ui.MUTED);
             original.setTextSize(TypedValue.COMPLEX_UNIT_SP, Ui.BODY);

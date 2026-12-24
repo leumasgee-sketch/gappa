@@ -16,13 +16,17 @@ import java.util.concurrent.Executors;
 
 /**
  * mr63 (owner 2026-12-12): opt-in voice sharing to improve speech recognition. Only the phone owner's own speech
- * (what they say into the main screen or Quick translate mics) is kept; voice notes from other people never are.
- * Each clip is saved as files/voice/<time>.wav (16 kHz mono 16-bit) with <time>.json {lang, heard, clean, time}:
- * heard = what the offline recogniser made of it, clean = Claude's cleaned source text when Claude saw it.
+ * (what they say into the main screen's mics and, since mr126, the message box mic) is kept, only in their own
+ * language; voice notes from other people and calls never are.
+ * Each clip is saved as files/voice/<time>.wav (16 kHz mono 16-bit) with <time>.json {lang, from, heard, clean, time}:
+ * from = "translate" or "message" (the mic it came from), heard = what the offline recogniser made of it,
+ * clean = Claude's cleaned source text when Claude changed something, checked = true when Claude saw it and changed
+ * nothing. Messages never get clean or checked: Claude's text for a chat message has its own consent.
  * LogSender sends them (Wi-Fi, ~20 MB a day) and deletes what was sent. Off by default; switching off deletes them.
  */
 public final class VoiceShare {
     public static final String PREF = "shareVoice";
+    public static final String TRANSLATE = "translate", MESSAGE = "message";
     private static final long FOLDER_CAP = 60L * 1024 * 1024;
     private static final int RATE = 16000;
     private static final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -42,12 +46,11 @@ public final class VoiceShare {
     }
 
     /** Keeps a copy of the owner's own speech with what was heard. Cheap no-op when sharing is off. */
-    public static void keep(Context context, final float[] audio, final String heard, final String lang) {
+    public static void keep(Context context, final float[] audio, final String heard, final String lang, final String from) {
         if (Practice.on() || Hide.on()) return;   // mr93; mr112: nor while Hide is on
         // mr64: owner-only. In person the other-language mic is the other person, so only clips in
         // the owner's My language are kept (both mic buttons and both Quick translate buttons).
-        if (lang == null || !lang.toLowerCase(java.util.Locale.ROOT).startsWith(MyLanguage.get(context))) return;
-        if (audio == null || audio.length < RATE / 2 || heard == null || heard.trim().isEmpty() || !on(context)) return;
+        if (!worth(audio, heard, lang, MyLanguage.get(context)) || !on(context)) return;
         final Context c = context.getApplicationContext();
         final float[] copy = Arrays.copyOf(audio, audio.length);
         io.execute(() -> {
@@ -59,9 +62,9 @@ public final class VoiceShare {
                 writeWav(new File(d, t + ".wav"), copy);
                 File j = new File(d, t + ".json");
                 try (FileOutputStream o = new FileOutputStream(j)) {
-                    o.write(new JSONObject().put("lang", lang).put("heard", heard.trim()).put("clean", "").put("time", t)
-                            .put("seconds", copy.length / (double) RATE).toString().getBytes(StandardCharsets.UTF_8));
+                    o.write(note(lang, heard, from, t, copy.length).toString().getBytes(StandardCharsets.UTF_8));
                 }
+                if (MESSAGE.equals(from)) return;   // Claude's text is never attached to a message's clip
                 lastHeard = heard.trim();
                 lastJson = j;
             } catch (Exception ignored) {
@@ -69,15 +72,33 @@ public final class VoiceShare {
         });
     }
 
-    /** Claude's cleaned version of a line the recogniser heard: the better transcript for the newest clip of it. */
+    /** The owner's own language, at least half a second, and something was heard. */
+    static boolean worth(float[] audio, String heard, String lang, String mine) {
+        return lang != null && lang.toLowerCase(java.util.Locale.ROOT).startsWith(mine)
+                && audio != null && audio.length >= RATE / 2 && heard != null && !heard.trim().isEmpty();
+    }
+
+    static JSONObject note(String lang, String heard, String from, long time, int samples) throws org.json.JSONException {
+        return new JSONObject().put("lang", lang).put("from", from).put("heard", heard.trim()).put("clean", "").put("time", time)
+                .put("seconds", samples / (double) RATE);
+    }
+
+    /** Claude's answer about a clip: the corrected text, or that nothing needed correcting (heard is then usable as is). */
+    static void claudeSaid(JSONObject o, String heard, String clean) throws org.json.JSONException {
+        String c = clean == null ? "" : clean.trim();
+        if (c.isEmpty() || c.equals(heard.trim())) o.put("checked", true);
+        else o.put("clean", c);
+    }
+
+    /** What Claude made of a line the recogniser heard (empty = nothing to correct), for the newest clip of it. */
     public static void attachClean(Context context, final String heard, final String clean) {
-        if (clean == null || clean.trim().isEmpty() || heard == null || !on(context)) return;
+        if (heard == null || !on(context)) return;
         io.execute(() -> {
             File j = lastJson;
             if (j == null || !j.isFile() || !heard.trim().equals(lastHeard)) return;
             try {
                 JSONObject o = new JSONObject(read(j));
-                o.put("clean", clean.trim());
+                claudeSaid(o, heard, clean);
                 try (FileOutputStream out = new FileOutputStream(j)) {
                     out.write(o.toString().getBytes(StandardCharsets.UTF_8));
                 }

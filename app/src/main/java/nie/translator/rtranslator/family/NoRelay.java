@@ -17,7 +17,7 @@ public final class NoRelay {
     }
 
     /** Settings that only do something through a relay; always hidden without one. */
-    static final String[] RELAY_ONLY = {"claudeAccessRequest"};
+    static final String[] RELAY_ONLY = {"claudeAccessRequest", "reportProblem", "setupHelp"};   // 1.0.2: problem reports and setup help go to a relay
 
     /**
      * Sharing switches that need a relay. Without one they're hidden only while OFF: a phone that once had a relay and

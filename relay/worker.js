@@ -21,7 +21,8 @@ import { Ledger } from "./ledger.js";
 import PRIVACY_MD from "./privacy.js";
 import { readText, readJson, TOO_BIG } from "./body.js";
 import { downloads } from "./downloads.js";
-import { ChatRoom, chat, chatAdmin, membersChanged, hash } from "./chat.js";
+import { ChatRoom, chat, chatAdmin, members, membersChanged, hash } from "./chat.js";
+import { help, helpList, helpAdmin, HELP_SETTINGS, HELP_ASKS } from "./help.js";
 export { Ledger, ChatRoom };
 
 // $ per million tokens: [input, output, cache read]. Cache writes cost 1.25 x input.
@@ -401,6 +402,14 @@ async function approvedPhone(request, env) {
   return "";
 }
 
+/** The family code behind an approved phone (its own, or the one its approval made), or "". */
+async function approvedCode(request, env) {
+  const who = await approvedPhone(request, env);
+  if (!who.startsWith("d")) return who;
+  const r = await getJSON(env, "req:" + who.slice(1), null);
+  return (r && r.code) || "";
+}
+
 async function rulesetForPhone(request, env) {
   const who = await approvedPhone(request, env);
   if (!who) return apiError(401, "authentication_error", "Not approved.");
@@ -465,6 +474,9 @@ async function state(env) {
     people,
     requests: await requests(env),
     reports: await reports(env),
+    help: await helpList(env),
+    help_settings: HELP_SETTINGS,
+    help_asks: HELP_ASKS,
   };
 }
 
@@ -517,6 +529,10 @@ async function admin(request, env, path) {
     await env.RELAY.put("code:" + code, JSON.stringify(p));
     await membersChanged(env, code, p);   // chat lists pick it up at once
     return json({ code, ...p });
+  }
+  if (path === "/admin/api/help") {
+    const r = await helpAdmin(env, b);
+    return json(r, r.error ? 400 : 200);
   }
   if (path === "/admin/api/report-done") {
     const r = await getJSON(env, "report:" + String(b.id || ""), null);
@@ -618,6 +634,12 @@ async function phoneRoute(request, env, ctx, path) {
         return await downloads(request, env, path, json, apiError, ledgerOf(env), settings, approvedPhone);
       if (path.startsWith("/v1/chat/")) return await chat(request, env, ctx, path, { json, apiError, approvedPhone, ledger: ledgerOf(env) });
       if (path.startsWith("/v1/logs/") && request.method === "PUT") return await logs(request, env, path.slice(9));
+      if (path === "/v1/help") {
+        const code = await approvedCode(request, env);
+        const me = code && (await members(env)).find((m) => m.code === code);
+        if (!me) return apiError(401, "authentication_error", "Not approved.");
+        return await help(request, env, me, { json, apiError });
+      }
       if (path === "/v1/report" && request.method === "POST") return await report(request, env);
       return apiError(404, "not_found_error", "Not found.");
     }
@@ -779,6 +801,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
   <div class="row"><label><input id="aph" type="checkbox" onchange="saveSettings()"> Hold app updates (sideloaded phones stay on their version; models still update)</label></div>
   <div class="row"><label><input id="dna" type="checkbox" onchange="saveSettings()"> Models only for approved phones (turn on once every phone has mr79 or newer: older phones can't download models while it's on)</label></div></div>
  <div id="reqs"></div>
+ <div id="help"></div>
  <div id="reports"></div>
  <div class="card"><b>Claude ruleset</b> <span id="rsv" class="muted"></span>
   <div id="rsprop"></div>
@@ -808,7 +831,7 @@ async function load(){try{S=await api("state");}catch(e){document.getElementById
  document.getElementById("tlim").value=S.settings.total_usd_month;document.getElementById("allp").checked=S.settings.all_paused;document.getElementById("dlp").checked=!!S.settings.downloads_paused;document.getElementById("aph").checked=!!S.settings.app_hold;document.getElementById("dna").checked=!!S.settings.downloads_need_approval;
  const opts=m=>S.models.map(x=>'<option'+(x===m?' selected':'')+'>'+x+'</option>').join("");
  document.getElementById("nm").innerHTML=opts("claude-sonnet-5-5");
- showReports();
+ showReports();showHelp();
  document.getElementById("reqs").innerHTML=(S.requests||[]).map((r,i)=>'<div class="card" style="border:2px solid #1b6ef3"><b>Asks for Claude: '+esc(r.name)+'</b>'+
   (r.note?'<div class="muted">'+esc(r.note)+'</div>':'')+'<div class="muted">'+esc(r.created.slice(0,16).replace("T"," "))+' UTC</div>'+
   '<div class="row"><label>$ / month <input id="rl'+i+'" type="number" min="0" value="3" style="width:70px"></label><select id="rm'+i+'">'+opts("claude-sonnet-5-5")+'</select></div>'+
@@ -835,6 +858,26 @@ async function rollRs(v){if(confirm("Go back to version "+v+"?")){await api("rul
 function showReports(){const R=S.reports||[];document.getElementById("reports").innerHTML=R.length?'<div class="card" style="border:2px solid #f9a825"><b>Problem reports ('+R.length+')</b>'+
  R.map((r,i)=>'<div style="margin-top:10px"><b>'+esc(r.name)+'</b> · '+esc(r.kind)+' · <span class="muted">'+esc(r.at.slice(0,16).replace("T"," "))+' UTC, '+esc(r.version)+', '+esc(r.device)+(r.logs?', logs sent':'')+'</span>'+
  '<div style="white-space:pre-wrap">'+esc(r.text||"(no words)")+'</div><div class="row"><button class="light" onclick="repDone('+i+')">Done</button></div></div>').join("")+'</div>':"";}
+const HS={waiting:"waiting for their phone",asked:"shown on their phone, waiting for their tap",applied:"done",declined:"they said no",undone:"they undid it",failed:"didn't work on their phone"};
+const HV={"true":"On","false":"Off",en:"English",mr:"मराठी",normal:"Normal",large:"Large",xlarge:"Extra large",auto:"Automatic",on:"Always on",off:"Off",respectful:"Respectful (तुम्ही)",close:"Close (तू)",formal:"Formal (आपण)"};
+const hv=v=>HV[v]||v, ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":Math.round(m/60)+" h ago";};
+function showHelp(){const H=S.help||[];document.getElementById("help").innerHTML=H.map((h,i)=>{const left=Math.max(0,h.until-Date.now());
+ const wait={};h.changes.forEach(c=>{if(c.key!=="ask"&&(c.state==="waiting"||c.state==="asked"))wait[c.key]=c;});
+ return '<div class="card" style="border:2px solid #10605f"><b>'+esc(h.name)+' asks for setup help</b><div class="muted">'+esc(h.version)+', '+esc(h.device)+'. You can change these for another '+(left>3600000?Math.round(left/3600000)+' h':Math.ceil(left/60000)+' min')+'. Phone last heard from '+ago(h.seen)+'.</div>'+
+ (h.missing.length?'<div class="row"><b>Missing on the phone:</b></div>'+h.missing.map(k=>'<div class="row"><span style="flex:1">'+esc(S.help_asks[k])+'</span><button class="light" onclick="helpAsk('+i+',\\''+k+'\\')">Ask them to allow it</button></div>').join(""):'')+
+ '<details open><summary>Settings</summary>'+Object.keys(S.help_settings).map(k=>{const d=S.help_settings[k],v=h.values[k],id='h'+i+'_'+k,odd=d.normal!==undefined&&v!==undefined&&v!==d.normal;
+  return '<div class="row"><label for="'+id+'" style="flex:1">'+esc(d.label)+(odd?' <span class="muted">(normally '+esc(hv(d.normal))+')</span>':'')+(wait[k]?'<br><span class="muted">'+esc(hv(wait[k].value))+': '+HS[wait[k].state]+'</span>':'')+'</label>'+
+  (v===undefined?'<span class="muted">not on this phone</span>':d.values?'<select id="'+id+'" onchange="helpSet('+i+',\\''+k+'\\',this.value)">'+d.values.map(x=>'<option value="'+x+'"'+(x===v?' selected':'')+'>'+esc(hv(x))+'</option>').join("")+'</select>':
+  '<input id="'+id+'" type="number" min="'+d.min+'" max="'+d.max+'" value="'+esc(v)+'" style="width:80px" onchange="helpSet('+i+',\\''+k+'\\',this.value)">')+'</div>';}).join("")+'</details>'+
+ (h.changes.length?'<div class="muted" style="margin-top:8px">'+h.changes.slice(-12).reverse().map(c=>esc(c.key==="ask"?"Asked: "+S.help_asks[c.value]:S.help_settings[c.key].label+": "+hv(c.value))+' · '+HS[c.state]).join("<br>")+'</div>':'')+
+ '<div class="row"><button class="light" onclick="load()">Refresh</button><button class="light" onclick="helpNormal('+i+')">Back to normal settings</button><button class="light" onclick="helpEnd('+i+')">End help</button></div></div>';}).join("");}
+async function helpDo(b){try{await api("help",b);}catch(e){alert(e.message);}load();}
+function helpSet(i,k,v){helpDo({member:S.help[i].member,set:{[k]:v}});}
+function helpAsk(i,k){helpDo({member:S.help[i].member,ask:k});}
+function helpEnd(i){if(confirm("End setup help for "+S.help[i].name+"?"))helpDo({member:S.help[i].member,end:true});}
+function helpNormal(i){const h=S.help[i],set={};for(const k in S.help_settings){const n=S.help_settings[k].normal;if(n!==undefined&&h.values[k]!==undefined&&h.values[k]!==n)set[k]=n;}
+ if(!Object.keys(set).length)return alert("Everything is on its normal setting already.");
+ if(confirm("Change these back?\\n"+Object.keys(set).map(k=>S.help_settings[k].label+": "+hv(set[k])).join("\\n")))helpDo({member:h.member,set});}
 async function repDone(i){await api("report-done",{id:S.reports[i].id});load();}
 async function approve(i){const r=S.requests[i];await api("approve",{id:r.id,usd_month:+document.getElementById("rl"+i).value,model:document.getElementById("rm"+i).value});load();}
 async function deny(i){const r=S.requests[i];if(confirm("Deny "+r.name+"?"))await api("deny",{id:r.id});load();}

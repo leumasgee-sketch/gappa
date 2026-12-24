@@ -167,8 +167,8 @@ public class LateCheck extends JobService {
         String name = who(app, room, me);
         String at = DateUtils.formatDateTime(app, m.time, DateUtils.FORMAT_SHOW_TIME);
         long seen = lastSeen(room.members, me, m.seq, receipts);
-        String seenEn = seen > 0 ? " Their phone last checked in " + DateUtils.getRelativeTimeSpanString(seen, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) + "." : "";
-        String seenMr = seen > 0 ? " त्यांचा फोन शेवटचा " + DateUtils.getRelativeTimeSpanString(seen, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) + " जोडला गेला." : "";
+        String seenEn = seen > 0 ? " Their phone last checked in " + Ago.text(seen, false) + "." : "";
+        String seenMr = seen > 0 ? " त्यांचा फोन शेवटचा " + Ago.text(seen, true) + " जोडला गेला." : "";
         String title = MyLanguage.pick(app, name + " hasn't received your message yet", name + " यांना तुमचा संदेश अजून मिळाला नाही");
         String text = MyLanguage.pick(app,
                 "Your message from " + at + " is still waiting. Their phone may be off or offline, or it's holding Gappa back." + seenEn,

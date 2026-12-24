@@ -85,6 +85,11 @@ public class Recheck extends JobService {
     }
 
     /** Remembers an offline line for re-checking and asks for the job (runs once any network is up). */
+    /** mr123: a Translate-screen line the phone translated after Claude couldn't. */
+    public static void addMain(Context context, String mid, String source, String offline, boolean marathiSource, String sender) {
+        add(context, mid, source, offline, marathiSource, sender, null);
+    }
+
     static void add(Context context, String mid, String source, String offline, boolean marathiSource, String sender, String chat) {
         if (nie.translator.rtranslator.family.Hide.quiet()) return;   // mr112: nothing said under Hide (or around a switch) is kept for later
         if ("offline".equals(Router.route(context))) return;   // "Translate offline only": nothing is queued for Claude
